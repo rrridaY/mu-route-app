@@ -36,7 +36,7 @@ app.get('/api/data', (req, res) => {
 });
 
 // data POST request
-app.post('api/data', (req, res) => {
+app.post('/api/data', (req, res) => {
     console.log('data POST request received');
     try {
         const data = req.body;
