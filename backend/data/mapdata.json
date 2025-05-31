@@ -1,28 +1,93 @@
 {
-    "nodes":{
-        "1": {
-            "name": "第5合同棟入口",
-            "latitude": 52.5200,
-            "longitude": 13.4050,
-            "entrance": true
-        },
-        "2": {
-            "name": "",
-            "latitude": 52.5201,
-            "longitude": 13.4051,
-            "entrance": false
-        }
+  "nodes": {
+    "3": {
+      "name": "Node 3",
+      "latitude": 34.74308481038043,
+      "longitude": 136.52410089969638,
+      "entrance": false
     },
-    "edges": {
-        "1": {
-            "name": "",
-            "start": "1",
-            "end": "2"
-        }
+    "4": {
+      "name": "Node 4",
+      "latitude": 34.74283684098331,
+      "longitude": 136.52517914772037,
+      "entrance": false
     },
-    "metadata": {
-        "nextnodeid": 3,
-        "nextedgeid": 2
+    "5": {
+      "name": "Node 5",
+      "latitude": 34.74275639421615,
+      "longitude": 136.52548357844356,
+      "entrance": false
+    },
+    "6": {
+      "name": "Node 6",
+      "latitude": 34.74233652694089,
+      "longitude": 136.52531996369362,
+      "entrance": false
+    },
+    "7": {
+      "name": "Node 7",
+      "latitude": 34.74210290677837,
+      "longitude": 136.52523949742317,
+      "entrance": false
+    },
+    "8": {
+      "name": "Node 8",
+      "latitude": 34.74201914553714,
+      "longitude": 136.52520596981051,
+      "entrance": false
+    },
+    "9": {
+      "name": "Node 9",
+      "latitude": 34.74244562651683,
+      "longitude": 136.52510136365893,
+      "entrance": true
+    },
+    "10": {
+      "name": "Node 10",
+      "latitude": 34.741743929597966,
+      "longitude": 136.52571424841884,
+      "entrance": false
     }
-    
+  },
+  "edges": {
+    "3": {
+      "name": "Edge 3",
+      "start": "3",
+      "end": "4"
+    },
+    "4": {
+      "name": "Edge 4",
+      "start": "4",
+      "end": "5"
+    },
+    "5": {
+      "name": "Edge 5",
+      "start": "5",
+      "end": "6"
+    },
+    "6": {
+      "name": "Edge 6",
+      "start": "6",
+      "end": "9"
+    },
+    "7": {
+      "name": "Edge 7",
+      "start": "6",
+      "end": "7"
+    },
+    "8": {
+      "name": "Edge 8",
+      "start": "7",
+      "end": "8"
+    },
+    "9": {
+      "name": "Edge 9",
+      "start": "7",
+      "end": "10"
+    }
+  },
+  "metadata": {
+    "nextnodeid": 11,
+    "nextedgeid": 10
+  }
 }
