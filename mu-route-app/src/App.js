@@ -1,22 +1,21 @@
 import './App.css';
 import React from 'react';
+import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
 import MapEditor from './components/MapEditor.jsx';
 
 function App() {
   return (
-    <div className="App">
-      <header className="App-header">
-        <h1>Map Editor</h1>
-      </header>
-      <main>
-        <MapEditor />
-      </main>
-      <footer className="App-footer">
-        <p>&copy; 2023 Map Editor</p>
-      </footer>
-
-
-    </div>
+    <Router>
+      <div>
+        <nav>
+          <Link to="/">Home</Link> | <Link to="/map-editor">Map Editor</Link>
+        </nav>
+        <Routes>
+          <Route path="/" element={<div>Home Page</div>} />
+          <Route path="/map-editor" element={<MapEditor />} />
+        </Routes>
+      </div>
+    </Router>
   );
 }
 
