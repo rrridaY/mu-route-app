@@ -4,14 +4,12 @@
             "name": "第5合同棟入口",
             "latitude": 52.5200,
             "longitude": 13.4050,
-            "connections": [2, 3],
             "entrance": true
         },
         "2": {
             "name": "",
             "latitude": 52.5201,
             "longitude": 13.4051,
-            "connections": [1, 4],
             "entrance": false
         }
     },
