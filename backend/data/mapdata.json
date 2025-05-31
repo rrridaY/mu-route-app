@@ -2,8 +2,8 @@
   "nodes": {
     "3": {
       "name": "Node 3",
-      "latitude": 34.74308481038043,
-      "longitude": 136.52410089969638,
+      "latitude": 34.743091409017254,
+      "longitude": 136.52409553527835,
       "entrance": false
     },
     "4": {
@@ -47,6 +47,30 @@
       "latitude": 34.741743929597966,
       "longitude": 136.52571424841884,
       "entrance": false
+    },
+    "11": {
+      "name": "Node 11",
+      "latitude": 34.743450660890794,
+      "longitude": 136.52571558952334,
+      "entrance": false
+    },
+    "13": {
+      "name": "Node 13",
+      "latitude": 34.743475170772456,
+      "longitude": 136.52424037456515,
+      "entrance": false
+    },
+    "14": {
+      "name": "Node 14",
+      "latitude": 34.7437836468834,
+      "longitude": 136.52445763349536,
+      "entrance": false
+    },
+    "15": {
+      "name": "Node 15",
+      "latitude": 34.74366003791137,
+      "longitude": 136.5248277783394,
+      "entrance": false
     }
   },
   "edges": {
@@ -84,10 +108,35 @@
       "name": "Edge 9",
       "start": "7",
       "end": "10"
+    },
+    "10": {
+      "name": "Edge 10",
+      "start": "5",
+      "end": "11"
+    },
+    "11": {
+      "name": "Edge 11",
+      "start": "3",
+      "end": "13"
+    },
+    "12": {
+      "name": "Edge 12",
+      "start": "13",
+      "end": "14"
+    },
+    "13": {
+      "name": "Edge 13",
+      "start": "14",
+      "end": "15"
+    },
+    "14": {
+      "name": "Edge 14",
+      "start": "11",
+      "end": "15"
     }
   },
   "metadata": {
-    "nextnodeid": 11,
-    "nextedgeid": 10
+    "nextnodeid": 16,
+    "nextedgeid": 15
   }
 }
