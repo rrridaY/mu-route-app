@@ -16,8 +16,8 @@
     "edges": {
         "1": {
             "name": "",
-            "start": 1,
-            "end": 2
+            "start": "1",
+            "end": "2"
         }
     },
     "metadata": {

@@ -47,29 +47,45 @@ const MapEditor = () => {
 
 
     const handleAddNode = async () => {
-        if (!newNode.latitude || !newNode.longitude) return;
-        const tempNode = {
-            name: newNode.name,
-            latitude: parseFloat(newNode.latitude),
-            longitude: parseFloat(newNode.longitude),
-            entrance: newNode.entrance,
-        };
-        setNodes((prevNodes) => ({ ...prevNodes, [metadata.nextnodeid]: tempNode }));
+        if (isNaN(parseFloat(newNode.latitude)) || isNaN(parseFloat(newNode.longitude))) {
+            console.error("Invalid latitude or longitude");
+        }
+        else {
+            const tempNode = {
+                name: newNode.name,
+                latitude: parseFloat(newNode.latitude),
+                longitude: parseFloat(newNode.longitude),
+                entrance: newNode.entrance,
+            };
+            setNodes((prevNodes) => ({ ...prevNodes, [metadata.nextnodeid]: tempNode }));
+            setMetadata((prevMetadata) => ({ ...prevMetadata, nextnodeid: prevMetadata.nextnodeid + 1 }));
+        }
         setNewNode({name: '', latitude: '', longitude: '', entrance: false}); // Reset new node input
-        setMetadata((prevMetadata) => ({ ...prevMetadata, nextnodeid: prevMetadata.nextnodeid + 1 }));
     }
 
     const handleAddEdge = async () => {
-        if (!newEdge.start || !newEdge.end) return;
-        if (!nodes[newEdge.start] || !nodes[newEdge.end]) return;
-        const tempEdge = {
-            name: newEdge.name || "",
-            start: newEdge.start,
-            end: newEdge.end,
-        };
-        setEdges((prevEdges) => ({ ...prevEdges, [metadata.nextedgeid]: tempEdge }));
+        if (!newEdge.start || !newEdge.end){
+            console.error("Start and end nodes must be specified");
+        }
+        else if (newEdge.start === newEdge.end){
+            console.error("Start and end nodes cannot be the same");
+        }
+        else if (Object.values(edges).some(edge =>
+            (edge.start === newEdge.start && edge.end === newEdge.end) ||
+            (edge.start === newEdge.end && edge.end === newEdge.start)
+        )) {
+            console.error("Edge already exists between these nodes");
+        }
+        else {
+            const tempEdge = {
+                name: newEdge.name || "",
+                start: newEdge.start,
+                end: newEdge.end,
+            };
+            setEdges((prevEdges) => ({ ...prevEdges, [metadata.nextedgeid]: tempEdge }));
+            setMetadata((prevMetadata) => ({ ...prevMetadata, nextedgeid: prevMetadata.nextedgeid + 1 }));
+        }
         setNewEdge({name: '', start: '', end: ''}); // Reset new edge input
-        setMetadata((prevMetadata) => ({ ...prevMetadata, nextedgeid: prevMetadata.nextedgeid + 1 }));
     }
 
     const handleDeleteNode = (nodeId) => {
