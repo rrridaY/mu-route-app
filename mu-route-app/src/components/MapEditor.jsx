@@ -251,10 +251,10 @@ const MapEditor = () => {
                 </div>
             </div>
             
-            <div style={{ flex: 1, display: 'flex' }}>
+            <div style={{ height: '100%', width: '100%', display: 'flex' }}>
                 <div style={{ flex: 1 }}>
                     <MapContainer
-                        center={[34.7432, 136.5243]} // Tokyo coordinates
+                        center={[34.7432, 136.5243]} 
                         zoom={16}
                         minZoom={5}
                         maxZoom={24}
