@@ -12,6 +12,7 @@ import MapNodes from "./MapNodes";
 import MapEdges from "./MapEdges";
 import MapEvents from "./MapEvents";
 import EditModal from "./EditModal";
+import LinkingMode from "./LinkingMode";
 import "leaflet/dist/leaflet.css";
 
 const MapEditor = () => {
@@ -27,7 +28,7 @@ const MapEditor = () => {
     // map interaction states
     const [selectedNode, setSelectedNode] = useState(null);
     const [selectedEdge, setSelectedEdge] = useState(null);
-    const [linkingMode, setLinkingMode] = useState(false);
+    const [isLinkingMode, setisLinkingMode] = useState(false);
     const [linkingFromNode, setLinkingFromNode] = useState(null);
     const [editModal, setEditModal] = useState({ isOpen: false, type: null, data: null });
 
@@ -126,13 +127,13 @@ const MapEditor = () => {
     };
 
     const startLinking = (nodeId) => {
-        setLinkingMode(true);
+        setisLinkingMode(true);
         setLinkingFromNode(nodeId);
         setEditModal({ isOpen: false, type: null, data: null });
     };
 
     const handleNodeClick = (nodeId) => {
-        if (linkingMode) {
+        if (isLinkingMode) {
             if (linkingFromNode && linkingFromNode !== nodeId) {
                 const newEdge = {
                     name: `Edge ${metadata.nextedgeid}`,
@@ -141,7 +142,7 @@ const MapEditor = () => {
                 };
                 handleAddEdge(newEdge);
             }
-            setLinkingMode(false);
+            setisLinkingMode(false);
             setLinkingFromNode(null);
         } else {
             setSelectedNode(nodeId);
@@ -225,7 +226,7 @@ const MapEditor = () => {
     };
 
     const cancelLinking = () => {
-        setLinkingMode(false);
+        setisLinkingMode(false);
         setLinkingFromNode(null);
     };
 
@@ -239,18 +240,6 @@ const MapEditor = () => {
 
     return (
         <div style={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ padding: '10px', borderBottom: '1px solid #ccc' }}>
-                <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                    <button onClick={handleSave}>変更を適用</button>
-                    {linkingMode && (
-                        <div style={{ color: 'blue' }}>
-                            リンクモード: ノード {linkingFromNode} から接続先を選択
-                            <button onClick={cancelLinking} style={{ marginLeft: '10px' }}>キャンセル</button>
-                        </div>
-                    )}
-                </div>
-            </div>
-            
             <div style={{ height: '100%', width: '100%', display: 'flex' }}>
                 <div style={{ flex: 1 }}>
                     <MapContainer
@@ -261,6 +250,14 @@ const MapEditor = () => {
                         zoomControl={true}
                         style={{ height: '100%', width: '100%' }}
                     >
+                        <div style={{ position: 'absolute', top: 10, left: 10, zIndex: 1000 }}>
+                            <button onClick={handleSave} style={{ marginBottom: '10px',marginLeft: '40px' }}>変更を適用</button>
+                            <LinkingMode 
+                                linkingMode={isLinkingMode}
+                                linkingFromNode={linkingFromNode}
+                                cancelLinking={cancelLinking}
+                            />
+                        </div>
                         <CustomTileLayer />
                         
                         <MapEvents onRightClick={handleMapRightClick} />
