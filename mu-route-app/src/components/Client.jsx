@@ -4,26 +4,38 @@ import CustomTileLayer from "./CustomTileLayer";
 import { fetchData } from "../services/api";
 import LoadingSpinner from "./LoadingSpinner";
 import ErrorMessage from "./ErrorMessage";
+import NodeSearch from "./NodeSearch";
 import "leaflet/dist/leaflet.css";
 
 const Client = () => {
-    const [data, setData] = useState(null);
+    // data
+    const [nodes, setNodes] = useState({});
+    const [edges, setEdges] = useState({});
+    
+
+    // loading and error
     const [error, setError] = useState(null);
     const [loading, setLoading] = useState(true);
 
+    // map interaction
+    const [selectedNode, setSelectedNode] = useState(null);
+    
+
     useEffect(() => {
-        const fetchMapData = async () => {
+        const loadData = async () => {
             try {
-                const result = await fetchData();
-                setData(result);
+                setLoading(true);
+                const data = await fetchData();
+                setNodes(data.nodes || {});
+                setEdges(data.edges || {});
             } catch (err) {
+                console.error('Error loading data:', err);
                 setError(err);
             } finally {
                 setLoading(false);
             }
-        };
-
-        fetchMapData();
+        }
+        loadData();
     }, []);
 
     if (loading) return <LoadingSpinner />;
@@ -38,6 +50,17 @@ const Client = () => {
             style={{ height: "100vh", width: "100%" }}>
             <CustomTileLayer />
             {/* Render nodes and edges here using data */}
+            <div style={{ position: "absolute", top: 10, left: 10, zIndex: 1000 }}>
+                <h2>Node List</h2>
+                <NodeSearch 
+                    nodeData={nodes}
+                    setSelectedNode={setSelectedNode}
+                />
+            </div>
+            {/* <NodeSearch 
+                nodeData={nodes}
+                setSelectedNode={setSelectedNode}
+            /> */}
         </MapContainer>
     );
 };
