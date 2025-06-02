@@ -37,7 +37,7 @@
       "entrance": false
     },
     "9": {
-      "name": "Node 9",
+      "name": "第2食堂入口",
       "latitude": 34.74244562651683,
       "longitude": 136.52510136365893,
       "entrance": true
@@ -62,7 +62,7 @@
     },
     "14": {
       "name": "Node 14",
-      "latitude": 34.7437836468834,
+      "latitude": 34.74380991005814,
       "longitude": 136.52445763349536,
       "entrance": false
     },
@@ -70,6 +70,72 @@
       "name": "Node 15",
       "latitude": 34.74366003791137,
       "longitude": 136.5248277783394,
+      "entrance": false
+    },
+    "16": {
+      "name": "Node 16",
+      "latitude": 34.74156290763315,
+      "longitude": 136.52590870857242,
+      "entrance": false
+    },
+    "17": {
+      "name": "Node 17",
+      "latitude": 34.741014096381534,
+      "longitude": 136.5263740718365,
+      "entrance": false
+    },
+    "18": {
+      "name": "Node 18",
+      "latitude": 34.74115736071449,
+      "longitude": 136.52626544237137,
+      "entrance": false
+    },
+    "20": {
+      "name": "合同棟入口",
+      "latitude": 34.740940811069,
+      "longitude": 136.52628086507323,
+      "entrance": true
+    },
+    "21": {
+      "name": "Node 21",
+      "latitude": 34.744336662940995,
+      "longitude": 136.5260696411133,
+      "entrance": false
+    },
+    "22": {
+      "name": "Node 22",
+      "latitude": 34.74457138647015,
+      "longitude": 136.5257960557938,
+      "entrance": false
+    },
+    "23": {
+      "name": "Node 23",
+      "latitude": 34.74465954536984,
+      "longitude": 136.52566865086555,
+      "entrance": false
+    },
+    "24": {
+      "name": "Node 24",
+      "latitude": 34.744531163940906,
+      "longitude": 136.52554526925087,
+      "entrance": true
+    },
+    "25": {
+      "name": "Node 25",
+      "latitude": 34.74433335697101,
+      "longitude": 136.52505442500117,
+      "entrance": false
+    },
+    "26": {
+      "name": "Node 26",
+      "latitude": 34.74474439822194,
+      "longitude": 136.52555197477344,
+      "entrance": false
+    },
+    "27": {
+      "name": "Node 27",
+      "latitude": 34.742975694123146,
+      "longitude": 136.52523547410965,
       "entrance": false
     }
   },
@@ -133,10 +199,70 @@
       "name": "Edge 14",
       "start": "11",
       "end": "15"
+    },
+    "15": {
+      "name": "Edge 15",
+      "start": "16",
+      "end": "18"
+    },
+    "16": {
+      "name": "Edge 16",
+      "start": "18",
+      "end": "17"
+    },
+    "17": {
+      "name": "Edge 17",
+      "start": "10",
+      "end": "16"
+    },
+    "18": {
+      "name": "Edge 18",
+      "start": "17",
+      "end": "20"
+    },
+    "20": {
+      "name": "Edge 20",
+      "start": "23",
+      "end": "24"
+    },
+    "21": {
+      "name": "Edge 21",
+      "start": "22",
+      "end": "23"
+    },
+    "22": {
+      "name": "Edge 22",
+      "start": "21",
+      "end": "22"
+    },
+    "23": {
+      "name": "Edge 23",
+      "start": "11",
+      "end": "21"
+    },
+    "24": {
+      "name": "Edge 24",
+      "start": "14",
+      "end": "25"
+    },
+    "25": {
+      "name": "Edge 25",
+      "start": "25",
+      "end": "26"
+    },
+    "26": {
+      "name": "Edge 26",
+      "start": "26",
+      "end": "23"
+    },
+    "27": {
+      "name": "Edge 27",
+      "start": "4",
+      "end": "27"
     }
   },
   "metadata": {
-    "nextnodeid": 16,
-    "nextedgeid": 15
+    "nextnodeid": 28,
+    "nextedgeid": 29
   }
 }
