@@ -5,6 +5,7 @@ import { fetchData } from "../services/api";
 import LoadingSpinner from "./LoadingSpinner";
 import ErrorMessage from "./ErrorMessage";
 import NodeSearch from "./NodeSearch";
+import ClientMapNodes from "./ClientMapNodes";
 import "leaflet/dist/leaflet.css";
 
 const Client = () => {
@@ -53,6 +54,7 @@ const Client = () => {
             <div style={{ position: "absolute", top: 10, left: 10, zIndex: 1000 }}>
                 <NodeSearch 
                     nodeData={nodes}
+                    // selectedNode={selectedNode}
                     setSelectedNode={setSelectedNode}
                 />
             </div>
@@ -60,6 +62,11 @@ const Client = () => {
                 nodeData={nodes}
                 setSelectedNode={setSelectedNode}
             /> */}
+            <ClientMapNodes 
+                nodes={nodes} 
+                selectedNode={selectedNode} 
+                onNodeClick={setSelectedNode}
+            />
         </MapContainer>
     );
 };

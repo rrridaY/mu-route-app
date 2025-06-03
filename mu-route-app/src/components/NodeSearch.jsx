@@ -48,6 +48,7 @@ function NodeSearch({ nodeData,setSelectedNode }) {
 
     // ノード選択ハンドラ
     const handleNodeSelect = useCallback((node) => {
+        // console.log('Selected node:', node); // デバッグ用ログ
         setSelectedNode(node.id); // TODO NodeID?
         setSearchTerm(node.name);
         setIsDropdownOpen(false);
@@ -66,8 +67,8 @@ function NodeSearch({ nodeData,setSelectedNode }) {
 
     // ホイール伝播防止用
     const handleWheel = (e) => {
-        e.stopPropagation(); // ホイールイベントの伝播を防止
-        e.preventDefault(); // デフォルトのスクロール動作を防止
+        // e.stopPropagation(); // ホイールイベントの伝播を防止
+        // e.preventDefault(); // デフォルトのスクロール動作を防止
         console.log('Wheel event stopped'); // デバッグ用ログ
     }
 
@@ -108,7 +109,7 @@ function NodeSearch({ nodeData,setSelectedNode }) {
                             {filteredNodes.slice(0, filteredNodes.length).map((node, index) => (
                                 <div
                                     key={node.id}
-                                    onClick={() => handleNodeSelect(node)}
+                                    onMouseDown={() => handleNodeSelect(node)}
                                     className="dropdown-item"
                                 >
                                     <div className="dropdown-item-content">
