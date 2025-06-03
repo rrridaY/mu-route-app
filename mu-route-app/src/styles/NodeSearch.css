@@ -55,7 +55,7 @@
 /* ドロップダウンメニュー */
 .dropdown-menu {
   z-index: 10000;
-  width: 100%;
+  width: 120%;
   margin-top: 0.25rem;
   background-color: white;
   border: 1px solid #e5e7eb;
