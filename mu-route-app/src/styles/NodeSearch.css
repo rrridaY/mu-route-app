@@ -3,7 +3,7 @@
 /* メインコンテナ */
 .node-search-container {
   max-width: 28rem;
-  margin: 0 auto;
+  margin: 4rem auto 0 auto;
   padding: 1.0rem;
   background-color: white;
 }
