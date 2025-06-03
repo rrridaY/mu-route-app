@@ -12,7 +12,6 @@ const Client = () => {
     // data
     const [nodes, setNodes] = useState({});
     const [edges, setEdges] = useState({});
-    
 
     // loading and error
     const [error, setError] = useState(null);
@@ -21,6 +20,11 @@ const Client = () => {
     // map interaction
     const [selectedNode, setSelectedNode] = useState(null);
     
+    const Status = {
+        SearchMode: 1,
+        NaviMode: 2
+    };
+    const [status, setStatus] = useState(Status.SearchMode);
 
     useEffect(() => {
         const loadData = async () => {
@@ -50,18 +54,24 @@ const Client = () => {
             maxZoom={24}
             style={{ height: "100vh", width: "100%" }}>
             <CustomTileLayer />
-            {/* Render nodes and edges here using data */}
-            <div style={{ position: "absolute", top: 10, left: 10, zIndex: 1000 }}>
-                <NodeSearch 
-                    nodeData={nodes}
-                    // selectedNode={selectedNode}
-                    setSelectedNode={setSelectedNode}
-                />
-            </div>
-            {/* <NodeSearch 
-                nodeData={nodes}
-                setSelectedNode={setSelectedNode}
-            /> */}
+            {(() => {
+                switch (status) {
+                    case Status.SearchMode:
+                        return (
+                            <div style={{ position: "absolute", top: 10, left: 10, zIndex: 1000 }}>
+                                <NodeSearch 
+                                    nodeData={nodes}
+                                    setSelectedNode={setSelectedNode}
+                                />
+                            </div>
+                        );
+                    case Status.NaviMode:
+                        // NaviMode用のUIをここに追加
+                        return null;
+                    default:
+                        return null;
+                }
+            })()};
             <ClientMapNodes 
                 nodes={nodes} 
                 selectedNode={selectedNode} 
