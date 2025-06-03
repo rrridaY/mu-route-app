@@ -62,8 +62,18 @@ function NodeSearch({ nodeData,setSelectedNode }) {
         setTimeout(() => setIsDropdownOpen(false), 200);
     }, []);
 
+    // ホイール伝播防止用
+    const handleWheel = (e) => {
+        e.stopPropagation(); // ホイールイベントの伝播を防止
+        e.preventDefault(); // デフォルトのスクロール動作を防止
+        console.log('Wheel event stopped'); // デバッグ用ログ
+    }
+
     return (
-        <div className="node-search-container">
+        <div className="node-search-container"
+            onWheel={handleWheel} // ホイールイベントの伝播防止
+            onMouseDown={(e) => e.stopPropagation()} // マウスダウンイベントの伝播防止
+        >
             <h2 className="node-search-title">Node検索</h2>
 
             {/* 検索入力フィールド */}
@@ -84,7 +94,12 @@ function NodeSearch({ nodeData,setSelectedNode }) {
                 {/* 検索結果ドロップダウン */}
                 {isDropdownOpen && filteredNodes.length > 0 && (
                     <div className="dropdown-menu">
-                        <div className="dropdown-content">
+                        <div className="dropdown-content"
+                            onWheel={handleWheel} // ドロップダウン内のホイールイベントの伝播防止
+                            onMouseDown={(e) => e.stopPropagation()} // ドロップダウン内のクリックイベントの伝播防止
+                            onMouseUp={(e) => e.stopPropagation()} // ドロップダウン内のクリックイベントの伝播防止
+                            onMouseLeave={() => setIsDropdownOpen(false)} // ドロップダウン外にマウスが出たら閉じる
+                        >
                             {filteredNodes.slice(0, 5).map((node, index) => (
                                 <div
                                     key={node.id}

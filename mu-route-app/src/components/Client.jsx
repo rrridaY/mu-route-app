@@ -51,7 +51,6 @@ const Client = () => {
             <CustomTileLayer />
             {/* Render nodes and edges here using data */}
             <div style={{ position: "absolute", top: 10, left: 10, zIndex: 1000 }}>
-                <h2>Node List</h2>
                 <NodeSearch 
                     nodeData={nodes}
                     setSelectedNode={setSelectedNode}
