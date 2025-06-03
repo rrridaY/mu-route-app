@@ -19,12 +19,23 @@ const Client = () => {
 
     // map interaction
     const [selectedNode, setSelectedNode] = useState(null);
+    const [isShowNodeInfo, setIsShowNodeInfo] = useState(false);
     
     const Status = {
         SearchMode: 1,
         NaviMode: 2
     };
     const [status, setStatus] = useState(Status.SearchMode);
+
+    const handleNodeClick = (nodeId) => {
+        if (nodeId !== selectedNode) {
+            setSelectedNode(nodeId);
+            setIsShowNodeInfo(true);
+        }else {
+            setSelectedNode(null);
+            setIsShowNodeInfo(false);
+        }
+    };
 
     useEffect(() => {
         const loadData = async () => {
@@ -61,7 +72,7 @@ const Client = () => {
                             <div style={{ position: "absolute", top: 10, left: 10, zIndex: 1000 }}>
                                 <NodeSearch 
                                     nodeData={nodes}
-                                    setSelectedNode={setSelectedNode}
+                                    setSelectedNode={handleNodeClick}
                                 />
                             </div>
                         );
@@ -75,7 +86,8 @@ const Client = () => {
             <ClientMapNodes 
                 nodes={nodes} 
                 selectedNode={selectedNode} 
-                onNodeClick={setSelectedNode}
+                onNodeClick={handleNodeClick}
+                isShowNodeInfo={isShowNodeInfo}
             />
         </MapContainer>
     );
