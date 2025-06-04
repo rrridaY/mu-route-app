@@ -6,6 +6,7 @@ import LoadingSpinner from "./LoadingSpinner";
 import ErrorMessage from "./ErrorMessage";
 import NodeSearch from "./NodeSearch";
 import ClientMapNodes from "./ClientMapNodes";
+import ClientNaviSelect from "./ClientNaviSelect";
 import "leaflet/dist/leaflet.css";
 
 const Client = () => {
@@ -19,7 +20,11 @@ const Client = () => {
 
     // map interaction
     const [selectedNode, setSelectedNode] = useState(null);
-    const [isShowNodeInfo, setIsShowNodeInfo] = useState(false);
+
+    // navigation
+    const [distNode, setDistNode] = useState(null);
+    const [orgNode, setOrgNode] = useState(null);
+
     
     const Status = {
         SearchMode: 1,
@@ -28,14 +33,33 @@ const Client = () => {
     const [status, setStatus] = useState(Status.SearchMode);
 
     const handleNodeClick = (nodeId) => {
-        if (nodeId !== selectedNode) {
-            setSelectedNode(nodeId);
-            setIsShowNodeInfo(true);
-        }else {
-            setSelectedNode(null);
-            setIsShowNodeInfo(false);
-        }
+        setSelectedNode(nodeId);
+        console.log("ノードが選択されました:", nodeId);
     };
+
+    // 目的地ノードを設定する関数
+    const handleNaviButtonClick = () => {
+        if (selectedNode) {
+            setDistNode(selectedNode);
+            // console.log("目的地ノードが設定されました:", selectedNode);
+            setOrgNode(null);
+            setStatus(Status.NaviMode);
+        } else {
+            alert("ノードを選択してください");
+        }
+    }
+
+    // 目的地と開始視点を基にナビゲーションを開始する関数
+    const handleStartNavigation = () => {
+        if (orgNode && distNode) {
+            console.log("ナビゲーション開始:");
+            console.log("開始視点ノード:", orgNode);
+            console.log("目的地ノード:", distNode);
+            // ナビゲーション開始のロジックをここに追加
+        } else {
+            alert("開始視点と目的地を選択してください");
+        }
+    }
 
     useEffect(() => {
         const loadData = async () => {
@@ -77,8 +101,18 @@ const Client = () => {
                             </div>
                         );
                     case Status.NaviMode:
-                        // NaviMode用のUIをここに追加
-                        return null;
+                        return (
+                            <div style={{ position: "absolute", top: 10, left: 10, zIndex: 1000 }}>
+                                <ClientNaviSelect 
+                                    nodeData={nodes}
+                                    distNodeId={distNode}
+                                    orgNode={orgNode}
+                                    setOrgNode={setOrgNode}
+                                    handleStartNavigation={handleStartNavigation}
+                                />
+                            </div>
+                                
+                        );
                     default:
                         return null;
                 }
@@ -87,7 +121,7 @@ const Client = () => {
                 nodes={nodes} 
                 selectedNode={selectedNode} 
                 onNodeClick={handleNodeClick}
-                isShowNodeInfo={isShowNodeInfo}
+                onNaviButtonClick={handleNaviButtonClick}
             />
         </MapContainer>
     );

@@ -1,5 +1,5 @@
 import React from "react";
-import { Marker, Tooltip } from "react-leaflet";
+import { Marker, Popup, Tooltip } from "react-leaflet";
 import L from "leaflet";
 
 // カスタムアイコンを作成する関数
@@ -27,7 +27,7 @@ const createNodeIcon = (isSelected, isEntrance) => {
     });
 };
 
-const ClientMapNodes = ({ nodes, selectedNode, onNodeClick }) => {
+const ClientMapNodes = ({ nodes, selectedNode, onNodeClick, onNaviButtonClick }) => {
     return (
         <>
             {Object.entries(nodes).filter(([nodeId, node]) => 
@@ -47,14 +47,15 @@ const ClientMapNodes = ({ nodes, selectedNode, onNodeClick }) => {
                         }
                     }}
                 >
-                    <Tooltip>
+                    <Popup>
                         <div>
                             <strong>{node.name}</strong><br />
                             ID: {nodeId}<br />
                             座標: ({node.latitude.toFixed(6)}, {node.longitude.toFixed(6)})<br />
                             {node.entrance && <span style={{ color: 'blue' }}>入口ノード</span>}<br />
+                            <button onClick={onNaviButtonClick}>ここに行く</button>
                         </div>
-                    </Tooltip>
+                    </Popup>
                 </Marker>
             ))}
         </>

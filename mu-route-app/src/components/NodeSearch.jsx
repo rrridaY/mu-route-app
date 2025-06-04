@@ -1,8 +1,7 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import { Search } from 'lucide-react';
-import '../styles/NodeSearch.css'; // スタイルシートのインポート
+import '../styles/NodeSearch.css';
 import { createPortal } from 'react-dom';
-
 
 // useDebounceフック
 function useDebounce(value, delay) {
@@ -21,7 +20,13 @@ function useDebounce(value, delay) {
     return debouncedValue;
 }
 
-function NodeSearch({ nodeData,setSelectedNode }) {
+function NodeSearch({ 
+    nodeData, 
+    setSelectedNode, 
+    isEmbedded = false, 
+    position = { top: '20px', left: '20px' },
+    zIndex = 10000 
+}) {
     const [searchTerm, setSearchTerm] = useState('');
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
@@ -38,7 +43,7 @@ function NodeSearch({ nodeData,setSelectedNode }) {
                 node.entrance
             )
             .map(([id, node]) => ({ id, ...node }));
-    }, [debouncedSearchTerm]);
+    }, [debouncedSearchTerm, nodeData]);
 
     // 入力値の変更ハンドラ
     const handleSearchChange = useCallback((e) => {
@@ -48,11 +53,10 @@ function NodeSearch({ nodeData,setSelectedNode }) {
 
     // ノード選択ハンドラ
     const handleNodeSelect = useCallback((node) => {
-        // console.log('Selected node:', node); // デバッグ用ログ
-        setSelectedNode(node.id); // TODO NodeID?
+        setSelectedNode(node.id);
         setSearchTerm(node.name);
         setIsDropdownOpen(false);
-    }, []);
+    }, [setSelectedNode]);
 
     // 入力フォーカス時
     const handleFocus = useCallback(() => {
@@ -61,31 +65,34 @@ function NodeSearch({ nodeData,setSelectedNode }) {
 
     // 入力外クリック時
     const handleBlur = useCallback(() => {
-        // 少し遅延させてクリックイベントを処理できるようにする
         setTimeout(() => setIsDropdownOpen(false), 200);
     }, []);
 
     // ホイール伝播防止用
     const handleWheel = (e) => {
-        // e.stopPropagation(); // ホイールイベントの伝播を防止
-        // e.preventDefault(); // デフォルトのスクロール動作を防止
-        console.log('Wheel event stopped'); // デバッグ用ログ
-    }
+        console.log('Wheel event stopped');
+    };
 
-    return createPortal(
-        <div className="node-search-container"
-            onWheel={handleWheel} // ホイールイベントの伝播防止
-            onMouseDown={(e) => e.stopPropagation()} // マウスダウンイベントの伝播防止
-            onMouseUp={(e) => e.stopPropagation()} // マウスアップイベントの伝播防止
-            onMouseMove={(e) => e.stopPropagation()} // マウスムーブイベントの伝播防止
-            style={ {  
-                position: 'fixed',
-                top: '20px',
-                left: '20px',
-                zIndex: 10000,
+    // インラインスタイル（埋め込み時は使用しない）
+    const containerStyle = isEmbedded ? {} : {
+        position: 'fixed',
+        top: position.top,
+        left: position.left,
+        right: position.right,
+        bottom: position.bottom,
+        zIndex: zIndex,
+    };
 
-        }}>
-            <h2 className="node-search-title">Node検索</h2>
+    const searchComponent = (
+        <div 
+            className={`node-search-container ${isEmbedded ? 'embedded' : 'standalone'}`}
+            onWheel={handleWheel}
+            onMouseDown={(e) => e.stopPropagation()}
+            onMouseUp={(e) => e.stopPropagation()}
+            onMouseMove={(e) => e.stopPropagation()}
+            style={containerStyle}
+        >
+            {!isEmbedded && <h2 className="node-search-title">Node検索</h2>}
 
             {/* 検索入力フィールド */}
             <div className="search-input-container">
@@ -137,13 +144,16 @@ function NodeSearch({ nodeData,setSelectedNode }) {
                 )}
             </div>
 
-            {/* 検索のヒント */}
-            <div className="hint-section">
-                <p>ノード名の一部を入力すると候補が表示されます</p>
-            </div>
-        </div>,
-        document.body
+            {/* 検索のヒント（埋め込み時は非表示） */}
+            {!isEmbedded && (
+                <div className="hint-section">
+                    <p>ノード名の一部を入力すると候補が表示されます</p>
+                </div>
+            )}
+        </div>
     );
+
+    return isEmbedded ? searchComponent : createPortal(searchComponent, document.body);
 }
 
 export default NodeSearch;
