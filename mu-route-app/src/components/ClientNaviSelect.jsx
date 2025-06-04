@@ -37,12 +37,12 @@ const ClientNaviSelect = ({ nodeData, distNodeId, orgNode,setOrgNode,handleStart
                 </div>
             )}
 
-            <button 
+            {distNodeId && orgNode && (<button 
                 className="navi-button"
                 onClick={handleStartNavigation}
             >
                 ナビゲーション開始
-            </button>
+            </button>)}
 
 
         </div>,
