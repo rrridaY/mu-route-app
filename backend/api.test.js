@@ -109,3 +109,25 @@ test('エラーは状況に合ったステータスで返す', async () => {
         assert.equal(response.status, status, `${method} ${url} ${JSON.stringify(body)}`);
     }
 });
+
+test('経路を返し、経路がない場合などを区別する', async () => {
+    const add = async (latitude, longitude) =>
+        (await request('POST', '/nodes', { latitude, longitude })).body.id;
+    const a = await add(10, 10);
+    const b = await add(10, 10.001);
+    const c = await add(10, 10.002);
+    const isolated = await add(11, 11);
+    await request('POST', '/edges', { start: a, end: b });
+    await request('POST', '/edges', { start: b, end: c });
+
+    const found = await request('GET', `/route?from=${a}&to=${c}`);
+    assert.equal(found.status, 200);
+    assert.deepEqual(found.body.nodes.map((node) => node.id), [a, b, c]);
+    assert.equal(found.body.edges.length, 2);
+    assert.ok(found.body.totalDistance > 200);
+
+    assert.equal((await request('GET', `/route?from=${a}&to=${isolated}`)).status, 404);
+    assert.equal((await request('GET', `/route?from=${a}&to=999999`)).status, 404);
+    assert.equal((await request('GET', `/route?from=${a}`)).status, 400);
+    assert.equal((await request('GET', `/route?from=${a}&from=${b}&to=${c}`)).status, 400);
+});

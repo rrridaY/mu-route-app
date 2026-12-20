@@ -38,6 +38,17 @@ npm test
 | `PORT`（バックエンド） | `3001` |
 | `REACT_APP_API_URL`（フロントエンド） | `http://localhost:3001` |
 
+## 経路探索 API
+`GET /api/route?from=<ノードID>&to=<ノードID>` が、最短経路の総距離（メートル）、ノード列、エッジ列を返します。
+
+| 状況 | ステータス |
+|---|---|
+| 成功（出発地と目的地が同じ場合は距離 0） | `200` |
+| `from` か `to` の指定がない | `400` |
+| ノードがない、または経路がない | `404` |
+
+計算は Dijkstra 法です（`backend/route.js`、二分ヒープで O((V + E) log V)）。
+
 ## データベース
 - `nodes`（地点）と `edges`（道）の 2 テーブルです。定義は `backend/db/migrations/` にあります。
 - ノードを削除すると、つながるエッジも削除されます（`ON DELETE CASCADE`）。

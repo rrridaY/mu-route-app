@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { MapContainer } from "react-leaflet";
 import CustomTileLayer from "./CustomTileLayer";
-import { fetchData } from "../services/api";
+import { fetchData, fetchRoute } from "../services/api";
 import LoadingSpinner from "./LoadingSpinner";
 import ErrorMessage from "./ErrorMessage";
 import NodeSearch from "./NodeSearch";
@@ -10,12 +10,9 @@ import ClientNaviSelect from "./ClientNaviSelect";
 import ClientMapResultEdges from "./ClientMapResultEdges";
 import "leaflet/dist/leaflet.css";
 
-import { startNavigation } from "../utils";
-
 const Client = () => {
     // data
     const [nodes, setNodes] = useState({});
-    const [edges, setEdges] = useState({});
 
     // loading and error
     const [error, setError] = useState(null);
@@ -56,56 +53,44 @@ const Client = () => {
     }
 
     // 目的地と開始視点を基にナビゲーションを開始する関数
-    const handleStartNavigation = useCallback(() => {
+    const handleStartNavigation = useCallback(async () => {
         // 二重実行防止
-        if (isNavigating) {
-            console.log("ナビゲーション処理中です...");
+        if (isNavigating) return;
+
+        if (!orgNode || !distNode) {
+            alert("開始視点と目的地を選択してください");
             return;
         }
 
-        if (orgNode && distNode) {
-            console.log("ナビゲーション開始:");
-            console.log("開始視点ノード:", orgNode);
-            console.log("目的地ノード:", distNode);
-            
-            setIsNavigating(true); // 処理開始
-            
-            try {
-                const navigationResult = startNavigation(nodes, edges, orgNode, distNode);
-                
-                if (navigationResult.success) {
-                    console.log("ナビゲーション成功:", navigationResult);
-                    console.log(`経路が見つかりました！\n総距離: ${Math.round(navigationResult.totalDistance)}メートル`);
-                    
-                    // 状態を一括更新（React 18の自動バッチング対応）
-                    setResult(navigationResult);
-                    setShowResult(true);
-                    
-                } else {
-                    console.error("ナビゲーション失敗:", navigationResult.message);
-                    alert(navigationResult.message);
-                    setShowResult(false);
-                    setResult(null);
-                }
-            } catch (error) {
-                console.error("ナビゲーション処理エラー:", error);
-                alert("ナビゲーション処理中にエラーが発生しました");
-                setShowResult(false);
-                setResult(null);
-            } finally {
-                setIsNavigating(false); // 処理終了
-            }
-        } else {
-            alert("開始視点と目的地を選択してください");
+        setIsNavigating(true);
+        try {
+            const route = await fetchRoute(orgNode, distNode);
+            const byId = (items) => Object.fromEntries(items.map((item) => [item.id, item]));
+            // 読み込み後に地図が編集されてもずれないように、応答のノードとエッジで描画する
+            setResult({
+                success: true,
+                totalDistance: route.totalDistance,
+                edgePath: route.edges.map((edge) => edge.id),
+                nodes: byId(route.nodes),
+                edges: byId(route.edges),
+            });
+            setShowResult(true);
+        } catch (error) {
+            console.error("ナビゲーション失敗:", error);
+            alert(error.message);
+            setShowResult(false);
+            setResult(null);
+        } finally {
+            setIsNavigating(false);
         }
-    }, [orgNode, distNode, nodes, edges, isNavigating]); 
+    }, [orgNode, distNode, isNavigating]);
+
     useEffect(() => {
         const loadData = async () => {
             try {
                 setLoading(true);
                 const data = await fetchData();
                 setNodes(data.nodes || {});
-                setEdges(data.edges || {});
             } catch (err) {
                 console.error('Error loading data:', err);
                 setError(err);
@@ -153,8 +138,8 @@ const Client = () => {
                                 {result && showResult && (
                                     <ClientMapResultEdges 
                                         navigationResult={result} 
-                                        nodes={nodes} 
-                                        edges={edges} 
+                                        nodes={result.nodes} 
+                                        edges={result.edges} 
                                         mapInstance={null} // 地図インスタンスは必要に応じて渡す
                                     />
                                 )}
