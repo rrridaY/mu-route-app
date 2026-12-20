@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const cors = require('cors');
 const { validateMapData } = require('./validation');
+const { deleteNode } = require('./mapOperations');
 const app = express();
 const port = 3001;
 
@@ -54,6 +55,24 @@ app.post('/api/data', (req, res) => {
         res.status(201).json({ message: 'Data saved successfully', warnings });
     } catch (error) {
         console.error('Error saving data:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// node DELETE request (つながっているエッジも削除する)
+app.delete('/api/nodes/:id', (req, res) => {
+    console.log('node DELETE request received');
+    try {
+        const data = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
+        const updated = deleteNode(data, req.params.id);
+        if (!updated) {
+            return res.status(404).json({ error: 'Node not found' });
+        }
+
+        fs.writeFileSync(dataPath, JSON.stringify(updated, null, 2), 'utf8');
+        res.status(204).end();
+    } catch (error) {
+        console.error('Error deleting node:', error);
         res.status(500).json({ error: 'Internal server error' });
     }
 });
