@@ -1,4 +1,17 @@
 # mu-route-app
+## 概要
+- 大学内のdoor-to-doorの経路案内アプリの試作。
+- Vercelでデプロイしています。（[mu-route-app](https://mu-route-app.vercel.app/client)）
+
+## こだわったところ
+- API編集を想定して、認証システムを導入
+- 一括上書き保存を廃止し、REST APIを利用
+- 二分ヒープで実装した優先度付きキューを用いた経路探索
+
+
+## システム構成
+![システム構成図](docs/architecture.svg)
+
 
 ## 必要なもの
 - Node.js 22 以上
@@ -24,31 +37,12 @@ npm install
 npm start
 ```
 
-## テスト
-DB を起動した状態で実行します。テスト用の DB は自動で作成、削除します。
-
-```
-cd backend
-npm test
-```
-
-## 設定（環境変数）
-| 変数 | 既定値 |
-|---|---|
-| `DATABASE_URL`（バックエンド） | `postgres://mu_route:mu_route_dev@localhost:5432/mu_route` |
-| `PORT`（バックエンド） | `3001` |
-| `CORS_ORIGIN`（バックエンド） | `http://localhost:3000` |
-| `NODE_ENV`（バックエンド） | `production` にすると Cookie が HTTPS 専用になります |
-| `REACT_APP_API_URL`（フロントエンド） | 開発時は `http://localhost:3001`、本番ビルドは同じサイト |
-| `TRUST_PROXY`（バックエンド） | 指定なし。プロキシの背後ではその段数（通常は `1`） |
-| `STATIC_DIR`（バックエンド） | `backend/public`。ビルド済みの画面の場所 |
 
 ## デプロイ
-`Dockerfile` は、画面をビルドして API と一緒に配信する 1 つのイメージを作ります。
 
 - 必須の環境変数は `DATABASE_URL` です。プロキシの背後では `TRUST_PROXY=1` も指定します。
 - テーブルは起動時に作成、更新されます。
-- 死活監視は `GET /api/health` です。
+- `GET /api/health` でAPIが通るか確認できます。
 - 初期データと管理者は、手元から本番の DB を指定して作ります（外部接続に SSL が必要な場合は、URL に `?sslmode=require` などを付けます）。
 
 ```
@@ -58,14 +52,8 @@ npm run db:seed
 npm run user:create -- <ユーザー名>
 ```
 
-## 認証
+## ノード・エッジの編集
 閲覧と経路探索は誰でも使えます。ノードとエッジの追加、更新、削除はログインが必要です。
-
-- `POST /api/auth/login`、`POST /api/auth/logout`、`GET /api/auth/me`
-- パスワードはソルトつきの scrypt でハッシュ化して保存します。
-- セッションは DB で管理します（有効期限 8 時間）。ブラウザには HttpOnly、SameSite=Lax の Cookie でトークンだけを渡し、DB にはそのハッシュを保存します。
-- ログインは、同じ IP から 15 分間に 5 回失敗すると `429` を返します。
-- 画面と API は同じサイト（ドメイン）で公開する必要があります。別サイトでは Cookie が送られません。
 
 ## 経路探索 API
 `GET /api/route?from=<ノードID>&to=<ノードID>` が、最短経路の総距離（メートル）、ノード列、エッジ列を返します。
@@ -82,3 +70,9 @@ npm run user:create -- <ユーザー名>
 - `nodes`（地点）と `edges`（道）の 2 テーブルです。定義は `backend/db/migrations/` にあります。
 - ノードを削除すると、つながるエッジも削除されます（`ON DELETE CASCADE`）。
 - `data/mapdata.json` は初期データです。起動後の編集は DB に保存され、JSON には反映されません。
+
+## 今後実装したい機能
+- VPS(Visual Positioning System)を用いたナビゲーション開始位置の高精度化
+- UI・UXの改善
+- 建物の階を考慮したナビゲーション
+- 機械学習モデルを用いた効率的なノード追加
