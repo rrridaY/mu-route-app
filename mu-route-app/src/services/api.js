@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://localhost:3001';
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001';
 
 
 /**
@@ -19,27 +19,25 @@ export const fetchData = async () => {
     }
 };
 
-/**
- * Save data to the API.
- * @param {Object} data - The data to be saved.
- * @returns {Promise<Object>} The response from the API.
- */
-export const saveData = async (data) => {
-    try {
-        const response = await fetch(`${API_BASE_URL}/api/data`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(data),
-        });
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        const result = await response.json();
-        return result;
-    } catch (error) {
-        console.error('Error saving data:', error);
-        throw error;
+// 変更系の API 呼び出し。失敗したときは、サーバーが返す理由を Error に含める
+const request = async (method, path, body) => {
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: body && JSON.stringify(body),
+    });
+    if (!response.ok) {
+        const { error, details } = await response.json().catch(() => ({}));
+        const reason = details ? details.join(' / ') : error;
+        throw new Error(reason || `HTTP error! status: ${response.status}`);
     }
+    return response.status === 204 ? null : response.json();
 };
+
+export const createNode = (node) => request('POST', '/api/nodes', node);
+export const updateNode = (id, changes) => request('PATCH', `/api/nodes/${encodeURIComponent(id)}`, changes);
+export const deleteNode = (id) => request('DELETE', `/api/nodes/${encodeURIComponent(id)}`);
+
+export const createEdge = (edge) => request('POST', '/api/edges', edge);
+export const updateEdge = (id, changes) => request('PATCH', `/api/edges/${encodeURIComponent(id)}`, changes);
+export const deleteEdge = (id) => request('DELETE', `/api/edges/${encodeURIComponent(id)}`);
