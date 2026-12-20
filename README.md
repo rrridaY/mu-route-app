@@ -39,7 +39,24 @@ npm test
 | `PORT`（バックエンド） | `3001` |
 | `CORS_ORIGIN`（バックエンド） | `http://localhost:3000` |
 | `NODE_ENV`（バックエンド） | `production` にすると Cookie が HTTPS 専用になります |
-| `REACT_APP_API_URL`（フロントエンド） | `http://localhost:3001` |
+| `REACT_APP_API_URL`（フロントエンド） | 開発時は `http://localhost:3001`、本番ビルドは同じサイト |
+| `TRUST_PROXY`（バックエンド） | 指定なし。プロキシの背後ではその段数（通常は `1`） |
+| `STATIC_DIR`（バックエンド） | `backend/public`。ビルド済みの画面の場所 |
+
+## デプロイ
+`Dockerfile` は、画面をビルドして API と一緒に配信する 1 つのイメージを作ります。
+
+- 必須の環境変数は `DATABASE_URL` です。プロキシの背後では `TRUST_PROXY=1` も指定します。
+- テーブルは起動時に作成、更新されます。
+- 死活監視は `GET /api/health` です。
+- 初期データと管理者は、手元から本番の DB を指定して作ります（外部接続に SSL が必要な場合は、URL に `?sslmode=require` などを付けます）。
+
+```
+cd backend
+# DATABASE_URL に本番の接続先を設定してから実行する
+npm run db:seed
+npm run user:create -- <ユーザー名>
+```
 
 ## 認証
 閲覧と経路探索は誰でも使えます。ノードとエッジの追加、更新、削除はログインが必要です。

@@ -1,0 +1,12 @@
+# 本番と同じイメージを手元で確認する: docker compose -f docker-compose.yml -f compose.prod.yml up -d --build
+services:
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgres://mu_route:mu_route_dev@db:5432/mu_route
+      CORS_ORIGIN: http://localhost:3001
+    ports:
+      - "127.0.0.1:3001:3001"
+    depends_on:
+      db:
+        condition: service_healthy
