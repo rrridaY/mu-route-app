@@ -19,7 +19,7 @@ export const fetchData = async () => {
     }
 };
 
-// 変更系の API 呼び出し。失敗したときは、サーバーが返す理由を Error に含める
+// API 呼び出しの共通処理。失敗したときは、サーバーが返す理由を Error に含める
 const request = async (method, path, body) => {
     const response = await fetch(`${API_BASE_URL}${path}`, {
         method,
@@ -41,3 +41,7 @@ export const deleteNode = (id) => request('DELETE', `/api/nodes/${encodeURICompo
 export const createEdge = (edge) => request('POST', '/api/edges', edge);
 export const updateEdge = (id, changes) => request('PATCH', `/api/edges/${encodeURIComponent(id)}`, changes);
 export const deleteEdge = (id) => request('DELETE', `/api/edges/${encodeURIComponent(id)}`);
+
+// 最短経路を取得する。経路がない場合などは、理由を含む Error になる
+export const fetchRoute = (from, to) =>
+    request('GET', `/api/route?${new URLSearchParams({ from, to })}`);
