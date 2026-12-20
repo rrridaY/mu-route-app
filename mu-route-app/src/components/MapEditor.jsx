@@ -1,7 +1,15 @@
 import React, { useEffect, useState } from "react";
 import { MapContainer } from "react-leaflet";
 import CustomTileLayer from "./CustomTileLayer";
-import { fetchData, saveData } from "../services/api";
+import {
+    fetchData,
+    createNode,
+    updateNode,
+    deleteNode,
+    createEdge,
+    updateEdge,
+    deleteEdge,
+} from "../services/api";
 import NodeForm from "./NodeForm";
 import EdgeForm from "./EdgeForm";
 import NodeList from "./NodeList";
@@ -19,11 +27,11 @@ const MapEditor = () => {
     // data
     const [nodes, setNodes] = useState({});
     const [edges, setEdges] = useState({});
-    const [metadata, setMetadata] = useState({ nextnodeid: 1, nextedgeid: 1 });
 
     // loading and error
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [saveError, setSaveError] = useState(null);
 
     // map interaction states
     const [selectedNode, setSelectedNode] = useState(null);
@@ -39,7 +47,6 @@ const MapEditor = () => {
                 console.log('Fetched data:', fetcheddata);
                 setNodes(fetcheddata.nodes || {});
                 setEdges(fetcheddata.edges || {});
-                setMetadata(fetcheddata.metadata || { nextnodeid: 1, nextedgeid: 1 });
                 setLoading(false);
             } catch (error) {
                 console.error('Error loading data:', error);
@@ -50,81 +57,48 @@ const MapEditor = () => {
         loadData();
     }, []);
 
-    const handleSave = async () => {
+    // サーバーの保存が成功してから画面に反映する。
+    // 失敗したら理由を表示し、サーバーの状態を読み直す（ドラッグしたマーカーも戻る）
+    const save = async (action) => {
         try {
-            const dataToSave = { nodes: nodes, edges: edges, metadata: metadata };
-            console.log('Data to save:', dataToSave);
-            const response = await saveData(dataToSave);
-            console.log('Save response:', response);
+            await action();
+            setSaveError(null);
         } catch (error) {
             console.error('Error saving data:', error);
+            setSaveError(error.message);
+            try {
+                const latest = await fetchData();
+                setNodes(latest.nodes || {});
+                setEdges(latest.edges || {});
+            } catch (reloadError) {
+                setError(reloadError);
+            }
         }
     };
 
-    const handleAddNode = (newNode) => {
-        if (isNaN(parseFloat(newNode.latitude)) || isNaN(parseFloat(newNode.longitude))) {
-            console.error("Invalid latitude or longitude");
-            return;
-        }
-        
-        const tempNode = {
+    const putNode = ({ id, ...node }) => setNodes((prev) => ({ ...prev, [id]: node }));
+    const putEdge = ({ id, ...edge }) => setEdges((prev) => ({ ...prev, [id]: edge }));
+
+    const handleAddNode = (newNode) => save(async () => {
+        putNode(await createNode({
             name: newNode.name,
             latitude: parseFloat(newNode.latitude),
             longitude: parseFloat(newNode.longitude),
             entrance: newNode.entrance,
-        };
-        setNodes((prevNodes) => ({ ...prevNodes, [metadata.nextnodeid]: tempNode }));
-        setMetadata((prevMetadata) => ({ ...prevMetadata, nextnodeid: prevMetadata.nextnodeid + 1 }));
-    };
-
-    const handleMapRightClick = (lat, lng) => {
-        const newNodeName = `Node ${metadata.nextnodeid}`;
-        const tempNode = {
-            name: newNodeName,
-            latitude: lat,
-            longitude: lng,
-            entrance: false,
-        };
-        setNodes((prevNodes) => ({ ...prevNodes, [metadata.nextnodeid]: tempNode }));
-        setMetadata((prevMetadata) => ({ ...prevMetadata, nextnodeid: prevMetadata.nextnodeid + 1 }));
-    };
-
-    const handleAddEdge = (newEdge) => {
-        if (!newEdge.start || !newEdge.end) {
-            console.error("Start and end nodes must be specified");
-            return;
-        }
-        if (newEdge.start === newEdge.end) {
-            console.error("Start and end nodes cannot be the same");
-            return;
-        }
-        if (Object.values(edges).some(edge =>
-            (edge.start === newEdge.start && edge.end === newEdge.end) ||
-            (edge.start === newEdge.end && edge.end === newEdge.start)
-        )) {
-            console.error("Edge already exists between these nodes");
-            return;
-        }
-        
-        const tempEdge = {
-            name: newEdge.name || `Edge ${metadata.nextedgeid}`,
-            start: newEdge.start,
-            end: newEdge.end,
-        };
-        setEdges((prevEdges) => ({ ...prevEdges, [metadata.nextedgeid]: tempEdge }));
-        setMetadata((prevMetadata) => ({ ...prevMetadata, nextedgeid: prevMetadata.nextedgeid + 1 }));
-    };
-
-    const handleNodeDrag = (nodeId, newLat, newLng) => {
-        setNodes((prevNodes) => ({
-            ...prevNodes,
-            [nodeId]: {
-                ...prevNodes[nodeId],
-                latitude: newLat,
-                longitude: newLng
-            }
         }));
-    };
+    });
+
+    const handleMapRightClick = (lat, lng) => save(async () => {
+        putNode(await createNode({ latitude: lat, longitude: lng }));
+    });
+
+    const handleAddEdge = (newEdge) => save(async () => {
+        putEdge(await createEdge(newEdge));
+    });
+
+    const handleNodeDrag = (nodeId, newLat, newLng) => save(async () => {
+        putNode(await updateNode(nodeId, { latitude: newLat, longitude: newLng }));
+    });
 
     const startLinking = (nodeId) => {
         setisLinkingMode(true);
@@ -135,12 +109,7 @@ const MapEditor = () => {
     const handleNodeClick = (nodeId) => {
         if (isLinkingMode) {
             if (linkingFromNode && linkingFromNode !== nodeId) {
-                const newEdge = {
-                    name: `Edge ${metadata.nextedgeid}`,
-                    start: linkingFromNode,
-                    end: nodeId
-                };
-                handleAddEdge(newEdge);
+                handleAddEdge({ start: linkingFromNode, end: nodeId });
             }
             setisLinkingMode(false);
             setLinkingFromNode(null);
@@ -165,64 +134,44 @@ const MapEditor = () => {
         });
     };
 
-    const handleUpdateNode = (nodeId, updatedNode) => {
-        setNodes((prevNodes) => ({
-            ...prevNodes,
-            [nodeId]: updatedNode
-        }));
-    };
+    const handleUpdateNode = (nodeId, updatedNode) => save(async () => {
+        putNode(await updateNode(nodeId, updatedNode));
+    });
 
-    const handleUpdateEdge = (edgeId, updatedEdge) => {
-        setEdges((prevEdges) => ({
-            ...prevEdges,
-            [edgeId]: updatedEdge
-        }));
-    };
+    const handleUpdateEdge = (edgeId, updatedEdge) => save(async () => {
+        putEdge(await updateEdge(edgeId, updatedEdge));
+    });
 
     const handleDeleteNode = (nodeId) => {
-        if (!nodes[nodeId]) {
-            console.warn(`Node ${nodeId} does not exist.`);
-            return;
-        }
-        console.log(`Deleting node ${nodeId} and its connected edges...`);
-        
-        // Delete node
-        setNodes((prevNodes) => {
-            const newNodes = { ...prevNodes };
-            delete newNodes[nodeId];
-            return newNodes;
-        });
-        
-        // Delete connected edges
-        setEdges((prevEdges) => {
-            const newEdges = { ...prevEdges };
-            Object.keys(newEdges).forEach(edgeId => {
-                if (newEdges[edgeId].start === nodeId || newEdges[edgeId].end === nodeId) {
-                    delete newEdges[edgeId];
-                    console.log(`Edge ${edgeId} deleted (connection: ${nodeId})`);
-                }
-            });
-            return newEdges;
-        });
-
         setEditModal({ isOpen: false, type: null, data: null });
         setSelectedNode(null);
+        return save(async () => {
+            await deleteNode(nodeId);
+            setNodes((prevNodes) => {
+                const newNodes = { ...prevNodes };
+                delete newNodes[nodeId];
+                return newNodes;
+            });
+            // サーバーと同じく、つながっているエッジも取り除く
+            setEdges((prevEdges) => Object.fromEntries(
+                Object.entries(prevEdges).filter(
+                    ([, edge]) => edge.start !== nodeId && edge.end !== nodeId
+                )
+            ));
+        });
     };
 
     const handleDeleteEdge = (edgeId) => {
-        if (!edges[edgeId]) {
-            console.warn(`Edge ${edgeId} does not exist.`);
-            return;
-        }
-        console.log(`Deleting edge ${edgeId}...`);
-        setEdges((prevEdges) => {
-            const newEdges = { ...prevEdges };
-            delete newEdges[edgeId];
-            return newEdges;
-        });
-
         setEditModal({ isOpen: false, type: null, data: null });
         setSelectedEdge(null);
+        return save(async () => {
+            await deleteEdge(edgeId);
+            setEdges((prevEdges) => {
+                const newEdges = { ...prevEdges };
+                delete newEdges[edgeId];
+                return newEdges;
+            });
+        });
     };
 
     const cancelLinking = () => {
@@ -251,7 +200,12 @@ const MapEditor = () => {
                         style={{ height: '100%', width: '100%' }}
                     >
                         <div style={{ position: 'absolute', top: 10, left: 10, zIndex: 1000 }}>
-                            <button onClick={handleSave} style={{ marginBottom: '10px',marginLeft: '40px' }}>変更を適用</button>
+                            {saveError && (
+                                <div role="alert" style={{ marginLeft: '40px', marginBottom: '10px', padding: '8px', background: '#f8d7da', color: '#721c24' }}>
+                                    保存できませんでした: {saveError}
+                                    <button onClick={() => setSaveError(null)} style={{ marginLeft: '8px' }}>閉じる</button>
+                                </div>
+                            )}
                             <LinkingMode 
                                 linkingMode={isLinkingMode}
                                 linkingFromNode={linkingFromNode}
