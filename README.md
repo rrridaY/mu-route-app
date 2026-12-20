@@ -1,7 +1,7 @@
 # mu-route-app
 ## 概要
 - 大学内のdoor-to-doorの経路案内アプリの試作。
-- Vercelでデプロイしています。（[text](https://mu-route-app.vercel.app/client)）
+- Vercelでデプロイしています。（[mu-route-app](https://mu-route-app.vercel.app/client)）
 
 ## こだわったところ
 - API編集を想定して、認証システムを導入
