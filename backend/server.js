@@ -2,6 +2,7 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const cors = require('cors');
+const { validateMapData } = require('./validation');
 const app = express();
 const port = 3001;
 
@@ -41,18 +42,29 @@ app.post('/api/data', (req, res) => {
     try {
         const data = req.body;
         // Validate data
-        if (!data || typeof data !== 'object') {
-            return res.status(400).json({ error: 'Invalid data format' });
+        const { errors, warnings } = validateMapData(data);
+        if (errors.length > 0) {
+            console.error('Invalid map data:', errors);
+            return res.status(422).json({ error: 'Validation failed', details: errors });
         }
 
         // Write data to file
         fs.writeFileSync(dataPath, JSON.stringify(data, null, 2), 'utf8');
         console.log('Data saved successfully');
-        res.status(201).json({ message: 'Data saved successfully' });
+        res.status(201).json({ message: 'Data saved successfully', warnings });
     } catch (error) {
         console.error('Error saving data:', error);
         res.status(500).json({ error: 'Internal server error' });
     }
+});
+
+// error handler (壊れた JSON など、ルートに届く前のエラー)
+app.use((error, req, res, next) => {
+    console.error('Request error:', error.message);
+    const status = error.status || 500;
+    res.status(status).json({
+        error: status === 400 ? 'Invalid JSON' : status < 500 ? error.message : 'Internal server error',
+    });
 });
 
 // Start the server
