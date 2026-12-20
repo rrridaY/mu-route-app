@@ -76,6 +76,11 @@ registerResource('edges', {
     remove: operations.deleteEdge,
 });
 
+// 該当するルートがない場合も JSON で返す
+app.use((req, res) => {
+    res.status(404).json({ error: 'Not found' });
+});
+
 // error handler (操作のエラー、壊れた JSON、想定外の例外)
 app.use((error, req, res, next) => {
     console.error('Request error:', error.message);
