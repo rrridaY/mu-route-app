@@ -10,6 +10,15 @@ const testUrl = new URL(adminUrl);
 testUrl.pathname = `/${testDatabase}`;
 process.env.DATABASE_URL = testUrl.href;
 
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+// 画面の配信を確認するための仮のビルド結果
+const staticDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mu-route-static-'));
+fs.writeFileSync(path.join(staticDir, 'index.html'), '<!doctype html><title>app</title>');
+process.env.STATIC_DIR = staticDir;
+
 const app = require('./server');
 const { pool } = require('./db/pool');
 const { migrate } = require('./db/migrate');
@@ -48,6 +57,7 @@ test.before(async () => {
 
 test.after(async () => {
     server?.close();
+    fs.rmSync(staticDir, { recursive: true, force: true });
     await pool.end();
     await runAsAdmin(`DROP DATABASE IF EXISTS ${testDatabase}`);
 });
@@ -177,6 +187,20 @@ test('期限切れのセッションは使えない', async () => {
     const { cookie } = await login('tester', password);
     await pool.query("UPDATE sessions SET expires_at = now() - interval '1 second'");
     assert.equal((await request('GET', '/auth/me', undefined, cookie)).status, 401);
+});
+
+test('画面を配信し、API の 404 は JSON のまま', async () => {
+    const origin = baseUrl.replace(/\/api$/, '');
+    for (const url of ['/', '/client', '/map-editor']) {
+        const response = await fetch(`${origin}${url}`, { headers: { Accept: 'text/html' } });
+        assert.equal(response.status, 200, url);
+        assert.match(await response.text(), /<title>app/);
+    }
+    const missing = await fetch(`${origin}/api/unknown`, { headers: { Accept: 'text/html' } });
+    assert.equal(missing.status, 404);
+    assert.match(missing.headers.get('content-type'), /json/);
+    assert.equal((await fetch(`${origin}/missing.js`)).status, 404);
+    assert.equal((await request('GET', '/health')).status, 200);
 });
 
 // 同じ IP を締め出すので、最後に実行する

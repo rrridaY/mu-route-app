@@ -1,20 +1,34 @@
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const repository = require('./repository');
 const { OperationError } = require('./errors');
 const { findShortestPath } = require('./route');
 const auth = require('./auth/routes');
+const { pool } = require('./db/pool');
 
 const app = express();
 const port = process.env.PORT || 3001;
 // Cookie を受け付けるフロントエンドの URL
 const corsOrigin = process.env.CORS_ORIGIN || 'http://localhost:3000';
 
+// プロキシの背後で動かす場合は、段数を指定して接続元の IP を正しく取る（ログインの回数制限に使う）
+if (process.env.TRUST_PROXY) {
+    app.set('trust proxy', Number(process.env.TRUST_PROXY));
+}
+
 app.use(cors({ origin: corsOrigin, credentials: true }));
 app.use(express.json());
 
 // Express 4 は async 関数の例外を拾わないため、エラーハンドラーに渡す
 const handle = (fn) => (req, res, next) => fn(req, res).catch(next);
+
+// 死活監視。DB に接続できなければ 500
+app.get('/api/health', handle(async (req, res) => {
+    await pool.query('SELECT 1');
+    res.json({ status: 'ok' });
+}));
 
 // data GET request (利用者画面とエディタの初期読み込み)
 app.get('/api/data', handle(async (req, res) => {
@@ -74,6 +88,17 @@ for (const name of ['nodes', 'edges']) {
     }));
 }
 
+// ビルド済みの画面があれば配信する。画面と API を同じサイトにすることで Cookie が使える
+const staticDir = process.env.STATIC_DIR || path.join(__dirname, 'public');
+if (fs.existsSync(path.join(staticDir, 'index.html'))) {
+    app.use(express.static(staticDir));
+    // /client などを直接開いた場合は、画面側のルーティングに任せる
+    app.get(/^(?!\/api(\/|$))/, (req, res, next) => {
+        if (!req.accepts('html') || path.extname(req.path)) return next();
+        res.sendFile(path.resolve(staticDir, 'index.html'));
+    });
+}
+
 // 該当するルートがない場合も JSON で返す
 app.use((req, res) => {
     res.status(404).json({ error: 'Not found' });
@@ -93,9 +118,13 @@ app.use((error, req, res, next) => {
 
 // Start the server (テストから読み込むときは起動しない)
 if (require.main === module) {
-    app.listen(port, () => {
+    const server = app.listen(port, () => {
         console.log(`Server is running on http://localhost:${port}`);
     });
+    // コンテナの停止時は、処理中のリクエストを終えてから DB の接続を閉じる
+    for (const signal of ['SIGTERM', 'SIGINT']) {
+        process.once(signal, () => server.close(() => pool.end()));
+    }
 }
 
 module.exports = app;
