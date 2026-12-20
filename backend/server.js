@@ -3,16 +3,19 @@ const fs = require('fs');
 const path = require('path');
 const cors = require('cors');
 const { validateMapData } = require('./validation');
-const { deleteNode } = require('./mapOperations');
+const operations = require('./mapOperations');
 const app = express();
-const port = 3001;
+const port = process.env.PORT || 3001;
 
 
 app.use(cors());
 app.use(express.json());
 
 //path 
-const dataPath = path.join(__dirname, 'data','mapdata.json');
+const dataPath = process.env.DATA_PATH || path.join(__dirname, 'data','mapdata.json');
+
+const readData = () => JSON.parse(fs.readFileSync(dataPath, 'utf8'));
+const writeData = (data) => fs.writeFileSync(dataPath, JSON.stringify(data, null, 2), 'utf8');
 
 // data GET request 
 app.get('/api/data', (req, res) => {
@@ -59,34 +62,60 @@ app.post('/api/data', (req, res) => {
     }
 });
 
-// node DELETE request (つながっているエッジも削除する)
-app.delete('/api/nodes/:id', (req, res) => {
-    console.log('node DELETE request received');
-    try {
-        const data = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
-        const updated = deleteNode(data, req.params.id);
-        if (!updated) {
-            return res.status(404).json({ error: 'Node not found' });
-        }
+// nodes / edges の REST API
+const registerResource = (name, { create, update, remove }) => {
+    const base = `/api/${name}`;
 
-        fs.writeFileSync(dataPath, JSON.stringify(updated, null, 2), 'utf8');
+    app.get(base, (req, res) => {
+        res.json(readData()[name]);
+    });
+
+    app.post(base, (req, res) => {
+        const { data, id, item } = create(readData(), req.body);
+        writeData(data);
+        res.status(201).location(`${base}/${id}`).json({ id, ...item });
+    });
+
+    app.patch(`${base}/:id`, (req, res) => {
+        const { data, id, item } = update(readData(), req.params.id, req.body);
+        writeData(data);
+        res.json({ id, ...item });
+    });
+
+    app.delete(`${base}/:id`, (req, res) => {
+        writeData(remove(readData(), req.params.id));
         res.status(204).end();
-    } catch (error) {
-        console.error('Error deleting node:', error);
-        res.status(500).json({ error: 'Internal server error' });
-    }
+    });
+};
+
+registerResource('nodes', {
+    create: operations.createNode,
+    update: operations.updateNode,
+    remove: operations.deleteNode,
+});
+registerResource('edges', {
+    create: operations.createEdge,
+    update: operations.updateEdge,
+    remove: operations.deleteEdge,
 });
 
-// error handler (壊れた JSON など、ルートに届く前のエラー)
+// error handler (操作のエラー、壊れた JSON、想定外の例外)
 app.use((error, req, res, next) => {
     console.error('Request error:', error.message);
+    if (error instanceof operations.OperationError) {
+        return res.status(error.status).json({ error: error.message, details: error.details });
+    }
     const status = error.status || 500;
     res.status(status).json({
-        error: status === 400 ? 'Invalid JSON' : status < 500 ? error.message : 'Internal server error',
+        error: error.type === 'entity.parse.failed' ? 'Invalid JSON' : status < 500 ? error.message : 'Internal server error',
     });
 });
 
-// Start the server
-app.listen(port, () => {
-    console.log(`Server is running on http://localhost:${port}`);
-});
+// Start the server (テストから読み込むときは起動しない)
+if (require.main === module) {
+    app.listen(port, () => {
+        console.log(`Server is running on http://localhost:${port}`);
+    });
+}
+
+module.exports = app;

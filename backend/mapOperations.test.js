@@ -1,6 +1,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { deleteNode } = require('./mapOperations');
+const {
+    createNode,
+    updateNode,
+    deleteNode,
+    createEdge,
+    updateEdge,
+    deleteEdge,
+} = require('./mapOperations');
 const { validateMapData } = require('./validation');
 
 const sampleData = () => ({
@@ -35,7 +42,44 @@ test('元のデータは変更しない', () => {
     assert.deepEqual(data, sampleData());
 });
 
-test('存在しない ID は null を返す', () => {
-    assert.equal(deleteNode(sampleData(), '99'), null);
-    assert.equal(deleteNode(sampleData(), 'toString'), null);
+test('存在しない ID は 404', () => {
+    assert.throws(() => deleteNode(sampleData(), '99'), { status: 404 });
+    assert.throws(() => deleteNode(sampleData(), 'toString'), { status: 404 });
+    assert.throws(() => updateNode(sampleData(), '99', {}), { status: 404 });
+    assert.throws(() => updateEdge(sampleData(), '99', {}), { status: 404 });
+    assert.throws(() => deleteEdge(sampleData(), '99'), { status: 404 });
+});
+
+test('ノードの追加はサーバーが採番し、省略した項目を補う', () => {
+    const { data, id, item } = createNode(sampleData(), { latitude: 34.7, longitude: 136.5 });
+    assert.equal(id, '4');
+    assert.deepEqual(item, { name: 'Node 4', latitude: 34.7, longitude: 136.5, entrance: false });
+    assert.equal(data.metadata.nextnodeid, 5);
+});
+
+test('ノードの更新は指定した項目だけを変える', () => {
+    const { item } = updateNode(sampleData(), '1', { name: 'Z' });
+    assert.deepEqual(item, { ...sampleData().nodes[1], name: 'Z' });
+});
+
+test('不正な入力は拒否する', () => {
+    assert.throws(() => createNode(sampleData(), { latitude: 91, longitude: 0 }), { status: 422 });
+    assert.throws(() => updateNode(sampleData(), '1', { id: '9' }), { status: 422 });
+    assert.throws(() => createNode(sampleData(), []), { status: 400 });
+    assert.throws(() => createEdge(sampleData(), { start: '1', end: '99' }), { status: 422 });
+    assert.throws(() => updateEdge(sampleData(), '1', { end: '1' }), { status: 422 });
+});
+
+test('同じ 2 ノードを結ぶエッジは、向きが逆でも追加できない', () => {
+    assert.throws(() => createEdge(sampleData(), { start: '2', end: '1' }), { status: 409 });
+    assert.throws(() => updateEdge(sampleData(), '2', { start: '1', end: '2' }), { status: 409 });
+    assert.equal(updateEdge(sampleData(), '1', { name: 'x' }).item.name, 'x');
+});
+
+test('エッジの追加と削除', () => {
+    const data = deleteEdge(sampleData(), '1');
+    assert.deepEqual(Object.keys(data.edges), ['2', '3']);
+    const { id, item } = createEdge(data, { start: '1', end: '2' });
+    assert.equal(id, '4');
+    assert.equal(item.name, 'Edge 4');
 });
