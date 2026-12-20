@@ -5,8 +5,47 @@ const isPlainObject = (value) =>
 
 const isPositiveIntegerString = (value) => /^[1-9]\d*$/.test(value);
 
+// 参照先の ID は、DB の integer の範囲に収まる正の整数の文字列
+const isReferenceId = (value) =>
+    typeof value === 'string' && isPositiveIntegerString(value) && Number(value) <= 2147483647;
+
 const isInRange = (value, min, max) =>
     Number.isFinite(value) && value >= min && value <= max;
+
+// 1 件分の項目の検証。API と一括投入の両方で使う
+const validateNode = (node, at = '') => {
+    const errors = [];
+    if (typeof node.name !== 'string') {
+        errors.push(`${at}name: 文字列にしてください`);
+    }
+    if (!isInRange(node.latitude, -90, 90)) {
+        errors.push(`${at}latitude: -90〜90 の数値にしてください`);
+    }
+    if (!isInRange(node.longitude, -180, 180)) {
+        errors.push(`${at}longitude: -180〜180 の数値にしてください`);
+    }
+    if (typeof node.entrance !== 'boolean') {
+        errors.push(`${at}entrance: true か false にしてください`);
+    }
+    return errors;
+};
+
+// ノードが実在するかは、呼び出し側（一括投入）か DB の外部キー（API）で確認する
+const validateEdge = (edge, at = '') => {
+    const errors = [];
+    if (typeof edge.name !== 'string') {
+        errors.push(`${at}name: 文字列にしてください`);
+    }
+    for (const key of ['start', 'end']) {
+        if (!isReferenceId(edge[key])) {
+            errors.push(`${at}${key}: 存在するノード ID を指定してください`);
+        }
+    }
+    if (edge.start === edge.end) {
+        errors.push(`${at ? `${at.slice(0, -1)}: ` : ''}start と end は別のノードにしてください`);
+    }
+    return errors;
+};
 
 const validateNodes = (nodes, errors) => {
     for (const [id, node] of Object.entries(nodes)) {
@@ -18,18 +57,7 @@ const validateNodes = (nodes, errors) => {
             errors.push(`${at}: オブジェクトにしてください`);
             continue;
         }
-        if (typeof node.name !== 'string') {
-            errors.push(`${at}.name: 文字列にしてください`);
-        }
-        if (!isInRange(node.latitude, -90, 90)) {
-            errors.push(`${at}.latitude: -90〜90 の数値にしてください`);
-        }
-        if (!isInRange(node.longitude, -180, 180)) {
-            errors.push(`${at}.longitude: -180〜180 の数値にしてください`);
-        }
-        if (typeof node.entrance !== 'boolean') {
-            errors.push(`${at}.entrance: true か false にしてください`);
-        }
+        errors.push(...validateNode(node, `${at}.`));
     }
 };
 
@@ -43,17 +71,12 @@ const validateEdges = (edges, nodes, errors) => {
             errors.push(`${at}: オブジェクトにしてください`);
             continue;
         }
-        if (typeof edge.name !== 'string') {
-            errors.push(`${at}.name: 文字列にしてください`);
-        }
+        errors.push(...validateEdge(edge, `${at}.`));
         for (const key of ['start', 'end']) {
             // hasOwn: "toString" などの継承プロパティを存在扱いにしない
-            if (typeof edge[key] !== 'string' || !Object.hasOwn(nodes, edge[key])) {
+            if (isReferenceId(edge[key]) && !Object.hasOwn(nodes, edge[key])) {
                 errors.push(`${at}.${key}: 存在するノード ID を指定してください`);
             }
-        }
-        if (edge.start === edge.end) {
-            errors.push(`${at}: start と end は別のノードにしてください`);
         }
     }
 };
@@ -101,4 +124,4 @@ const validateMapData = (data) => {
     return { errors, warnings };
 };
 
-module.exports = { validateMapData };
+module.exports = { validateMapData, validateNode, validateEdge };
