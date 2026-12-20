@@ -1,80 +1,45 @@
 const express = require('express');
-const fs = require('fs');
-const path = require('path');
 const cors = require('cors');
-const operations = require('./mapOperations');
+const repository = require('./repository');
+const { OperationError } = require('./errors');
+
 const app = express();
 const port = process.env.PORT || 3001;
-
 
 app.use(cors());
 app.use(express.json());
 
-//path 
-const dataPath = process.env.DATA_PATH || path.join(__dirname, 'data','mapdata.json');
+// Express 4 は async 関数の例外を拾わないため、エラーハンドラーに渡す
+const handle = (fn) => (req, res, next) => fn(req, res).catch(next);
 
-const readData = () => JSON.parse(fs.readFileSync(dataPath, 'utf8'));
-const writeData = (data) => fs.writeFileSync(dataPath, JSON.stringify(data, null, 2), 'utf8');
-
-// data GET request 
-app.get('/api/data', (req, res) => {
-    console.log('data GET request received');
-    try {
-        // file not exist
-        if (!fs.existsSync(dataPath)) {
-            console.error('Data file does not exist:', dataPath);
-            return res.status(404).json({ error: 'Data file not found' });
-        }
-
-        // read data
-        const data = fs.readFileSync(dataPath, 'utf8');
-
-        // parse data
-        const jsonData = JSON.parse(data);
-        res.json(jsonData);
-        console.log('Data sent successfully');
-    } catch (error) {
-        console.error('Error reading data file:', error);
-        res.status(500).json({ error: 'Internal server error' });
-    }
-});
+// data GET request (利用者画面とエディタの初期読み込み)
+app.get('/api/data', handle(async (req, res) => {
+    res.json(await repository.getMapData());
+}));
 
 // nodes / edges の REST API
-const registerResource = (name, { create, update, remove }) => {
+for (const name of ['nodes', 'edges']) {
     const base = `/api/${name}`;
+    const resource = repository[name];
 
-    app.get(base, (req, res) => {
-        res.json(readData()[name]);
-    });
+    app.get(base, handle(async (req, res) => {
+        res.json(await resource.list());
+    }));
 
-    app.post(base, (req, res) => {
-        const { data, id, item } = create(readData(), req.body);
-        writeData(data);
-        res.status(201).location(`${base}/${id}`).json({ id, ...item });
-    });
+    app.post(base, handle(async (req, res) => {
+        const item = await resource.create(req.body);
+        res.status(201).location(`${base}/${item.id}`).json(item);
+    }));
 
-    app.patch(`${base}/:id`, (req, res) => {
-        const { data, id, item } = update(readData(), req.params.id, req.body);
-        writeData(data);
-        res.json({ id, ...item });
-    });
+    app.patch(`${base}/:id`, handle(async (req, res) => {
+        res.json(await resource.update(req.params.id, req.body));
+    }));
 
-    app.delete(`${base}/:id`, (req, res) => {
-        writeData(remove(readData(), req.params.id));
+    app.delete(`${base}/:id`, handle(async (req, res) => {
+        await resource.remove(req.params.id);
         res.status(204).end();
-    });
-};
-
-registerResource('nodes', {
-    create: operations.createNode,
-    update: operations.updateNode,
-    remove: operations.deleteNode,
-});
-registerResource('edges', {
-    create: operations.createEdge,
-    update: operations.updateEdge,
-    remove: operations.deleteEdge,
-});
+    }));
+}
 
 // 該当するルートがない場合も JSON で返す
 app.use((req, res) => {
@@ -84,7 +49,7 @@ app.use((req, res) => {
 // error handler (操作のエラー、壊れた JSON、想定外の例外)
 app.use((error, req, res, next) => {
     console.error('Request error:', error.message);
-    if (error instanceof operations.OperationError) {
+    if (error instanceof OperationError) {
         return res.status(error.status).json({ error: error.message, details: error.details });
     }
     const status = error.status || 500;
