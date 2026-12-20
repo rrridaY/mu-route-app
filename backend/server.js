@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const repository = require('./repository');
 const { OperationError } = require('./errors');
+const { findShortestPath } = require('./route');
 
 const app = express();
 const port = process.env.PORT || 3001;
@@ -15,6 +16,33 @@ const handle = (fn) => (req, res, next) => fn(req, res).catch(next);
 // data GET request (利用者画面とエディタの初期読み込み)
 app.get('/api/data', handle(async (req, res) => {
     res.json(await repository.getMapData());
+}));
+
+// 最短経路の探索。?from=出発ノードID&to=目的ノードID
+app.get('/api/route', handle(async (req, res) => {
+    const { from, to } = req.query;
+    // ?from=1&from=2 のように配列になる指定も拒否する
+    if (typeof from !== 'string' || typeof to !== 'string' || !from || !to) {
+        throw new OperationError(400, 'from と to を 1 つずつ指定してください');
+    }
+
+    const { nodes, edges } = await repository.getMapData();
+    for (const id of [from, to]) {
+        if (!Object.hasOwn(nodes, id)) {
+            throw new OperationError(404, `ノード ${id} が見つかりません`);
+        }
+    }
+
+    const route = findShortestPath(nodes, edges, from, to);
+    if (!route) {
+        throw new OperationError(404, '指定されたノード間に経路が存在しません');
+    }
+
+    res.json({
+        totalDistance: route.totalDistance,
+        nodes: route.nodeIds.map((id) => ({ id, ...nodes[id] })),
+        edges: route.edgeIds.map((id) => ({ id, ...edges[id] })),
+    });
 }));
 
 // nodes / edges の REST API
