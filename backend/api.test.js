@@ -14,6 +14,13 @@ const app = require('./server');
 const { pool } = require('./db/pool');
 const { migrate } = require('./db/migrate');
 const { seed } = require('./db/seed');
+const { saveUser } = require('./auth/users');
+const { MAX_FAILURES } = require('./auth/rateLimit');
+const crypto = require('crypto');
+
+// テストのたびに作る使い捨ての値
+const password = crypto.randomBytes(18).toString('base64url');
+let sessionCookie = '';
 
 const runAsAdmin = async (sql) => {
     const client = new Client({ connectionString: adminUrl });
@@ -33,6 +40,10 @@ test.before(async () => {
     await migrate();
     await new Promise((resolve) => { server = app.listen(0, resolve); });
     baseUrl = `http://localhost:${server.address().port}/api`;
+
+    await saveUser('tester', password);
+    const response = await login('tester', password);
+    sessionCookie = response.cookie;
 });
 
 test.after(async () => {
@@ -41,15 +52,22 @@ test.after(async () => {
     await runAsAdmin(`DROP DATABASE IF EXISTS ${testDatabase}`);
 });
 
-const request = async (method, url, body) => {
+const request = async (method, url, body, cookie = sessionCookie) => {
     const response = await fetch(`${baseUrl}${url}`, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Cookie: cookie },
         body: typeof body === 'string' ? body : JSON.stringify(body),
     });
     const text = await response.text();
-    return { status: response.status, body: text ? JSON.parse(text) : null };
+    return {
+        status: response.status,
+        body: text ? JSON.parse(text) : null,
+        setCookie: response.headers.get('set-cookie'),
+        cookie: response.headers.get('set-cookie')?.split(';')[0],
+    };
 };
+
+const login = (username, value) => request('POST', '/auth/login', { username, password: value }, '');
 
 test('投入したデータは ID を保ち、次の採番は metadata に従う', async () => {
     const data = require('./data/mapdata.json');
@@ -130,4 +148,42 @@ test('経路を返し、経路がない場合などを区別する', async () =>
     assert.equal((await request('GET', `/route?from=${a}&to=999999`)).status, 404);
     assert.equal((await request('GET', `/route?from=${a}`)).status, 400);
     assert.equal((await request('GET', `/route?from=${a}&from=${b}&to=${c}`)).status, 400);
+});
+
+test('ログインしていないと地図を変更できないが、閲覧はできる', async () => {
+    for (const [method, url] of [
+        ['POST', '/nodes'], ['PATCH', '/nodes/3'], ['DELETE', '/nodes/3'],
+        ['POST', '/edges'], ['PATCH', '/edges/3'], ['DELETE', '/edges/3'],
+        ['GET', '/auth/me'],
+    ]) {
+        assert.equal((await request(method, url, undefined, '')).status, 401, `${method} ${url}`);
+    }
+    assert.equal((await request('DELETE', '/nodes/3', undefined, 'session=forged')).status, 401);
+    assert.equal((await request('GET', '/data', undefined, '')).status, 200);
+});
+
+test('ログインは HttpOnly の Cookie を発行し、ログアウトで無効になる', async () => {
+    const response = await login('tester', password);
+    assert.equal(response.status, 200);
+    assert.match(response.setCookie, /HttpOnly/);
+    assert.match(response.setCookie, /SameSite=Lax/);
+    assert.equal((await request('GET', '/auth/me', undefined, response.cookie)).body.username, 'tester');
+
+    assert.equal((await request('POST', '/auth/logout', undefined, response.cookie)).status, 204);
+    assert.equal((await request('GET', '/auth/me', undefined, response.cookie)).status, 401);
+});
+
+test('期限切れのセッションは使えない', async () => {
+    const { cookie } = await login('tester', password);
+    await pool.query("UPDATE sessions SET expires_at = now() - interval '1 second'");
+    assert.equal((await request('GET', '/auth/me', undefined, cookie)).status, 401);
+});
+
+// 同じ IP を締め出すので、最後に実行する
+test('ログインの失敗が続くと 429 になる', async () => {
+    assert.equal((await login('nobody', password)).status, 401);
+    for (let i = 1; i < MAX_FAILURES; i++) {
+        assert.equal((await login('tester', 'wrong')).status, 401);
+    }
+    assert.equal((await login('tester', password)).status, 429);
 });

@@ -13,6 +13,7 @@ cd backend
 npm install
 npm run db:migrate   # テーブルを作成する
 npm run db:seed      # 初回のみ。data/mapdata.json を投入する
+npm run user:create -- <ユーザー名>   # 編集画面の管理者を作る
 npm start
 ```
 
@@ -36,7 +37,18 @@ npm test
 |---|---|
 | `DATABASE_URL`（バックエンド） | `postgres://mu_route:mu_route_dev@localhost:5432/mu_route` |
 | `PORT`（バックエンド） | `3001` |
+| `CORS_ORIGIN`（バックエンド） | `http://localhost:3000` |
+| `NODE_ENV`（バックエンド） | `production` にすると Cookie が HTTPS 専用になります |
 | `REACT_APP_API_URL`（フロントエンド） | `http://localhost:3001` |
+
+## 認証
+閲覧と経路探索は誰でも使えます。ノードとエッジの追加、更新、削除はログインが必要です。
+
+- `POST /api/auth/login`、`POST /api/auth/logout`、`GET /api/auth/me`
+- パスワードはソルトつきの scrypt でハッシュ化して保存します。
+- セッションは DB で管理します（有効期限 8 時間）。ブラウザには HttpOnly、SameSite=Lax の Cookie でトークンだけを渡し、DB にはそのハッシュを保存します。
+- ログインは、同じ IP から 15 分間に 5 回失敗すると `429` を返します。
+- 画面と API は同じサイト（ドメイン）で公開する必要があります。別サイトでは Cookie が送られません。
 
 ## 経路探索 API
 `GET /api/route?from=<ノードID>&to=<ノードID>` が、最短経路の総距離（メートル）、ノード列、エッジ列を返します。

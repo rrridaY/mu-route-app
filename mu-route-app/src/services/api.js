@@ -23,13 +23,17 @@ export const fetchData = async () => {
 const request = async (method, path, body) => {
     const response = await fetch(`${API_BASE_URL}${path}`, {
         method,
+        // ログインの Cookie を送受信する
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: body && JSON.stringify(body),
     });
     if (!response.ok) {
         const { error, details } = await response.json().catch(() => ({}));
         const reason = details ? details.join(' / ') : error;
-        throw new Error(reason || `HTTP error! status: ${response.status}`);
+        const failure = new Error(reason || `HTTP error! status: ${response.status}`);
+        failure.status = response.status;
+        throw failure;
     }
     return response.status === 204 ? null : response.json();
 };
@@ -45,3 +49,7 @@ export const deleteEdge = (id) => request('DELETE', `/api/edges/${encodeURICompo
 // 最短経路を取得する。経路がない場合などは、理由を含む Error になる
 export const fetchRoute = (from, to) =>
     request('GET', `/api/route?${new URLSearchParams({ from, to })}`);
+
+export const login = (username, password) => request('POST', '/api/auth/login', { username, password });
+export const logout = () => request('POST', '/api/auth/logout');
+export const fetchMe = () => request('GET', '/api/auth/me');

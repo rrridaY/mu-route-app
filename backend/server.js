@@ -3,11 +3,14 @@ const cors = require('cors');
 const repository = require('./repository');
 const { OperationError } = require('./errors');
 const { findShortestPath } = require('./route');
+const auth = require('./auth/routes');
 
 const app = express();
 const port = process.env.PORT || 3001;
+// Cookie を受け付けるフロントエンドの URL
+const corsOrigin = process.env.CORS_ORIGIN || 'http://localhost:3000';
 
-app.use(cors());
+app.use(cors({ origin: corsOrigin, credentials: true }));
 app.use(express.json());
 
 // Express 4 は async 関数の例外を拾わないため、エラーハンドラーに渡す
@@ -45,7 +48,9 @@ app.get('/api/route', handle(async (req, res) => {
     });
 }));
 
-// nodes / edges の REST API
+app.use('/api/auth', auth.router);
+
+// nodes / edges の REST API（変更はログインが必要）
 for (const name of ['nodes', 'edges']) {
     const base = `/api/${name}`;
     const resource = repository[name];
@@ -54,16 +59,16 @@ for (const name of ['nodes', 'edges']) {
         res.json(await resource.list());
     }));
 
-    app.post(base, handle(async (req, res) => {
+    app.post(base, auth.requireAuth, handle(async (req, res) => {
         const item = await resource.create(req.body);
         res.status(201).location(`${base}/${item.id}`).json(item);
     }));
 
-    app.patch(`${base}/:id`, handle(async (req, res) => {
+    app.patch(`${base}/:id`, auth.requireAuth, handle(async (req, res) => {
         res.json(await resource.update(req.params.id, req.body));
     }));
 
-    app.delete(`${base}/:id`, handle(async (req, res) => {
+    app.delete(`${base}/:id`, auth.requireAuth, handle(async (req, res) => {
         await resource.remove(req.params.id);
         res.status(204).end();
     }));
