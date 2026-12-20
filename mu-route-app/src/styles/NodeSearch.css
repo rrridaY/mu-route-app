@@ -1,0 +1,388 @@
+/* NodeSearch.css */
+
+/* メインコンテナ - スタンドアロン版 */
+.node-search-container.standalone {
+  max-width: 28rem;
+  margin: 4rem auto 0 auto;
+  padding: 1.5rem;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  animation: slideInFromLeft 0.3s ease-out;
+}
+
+/* メインコンテナ - 埋め込み版 */
+.node-search-container.embedded {
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  margin: 0;
+}
+
+@keyframes slideInFromLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.node-search-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-bottom: 1.5rem;
+  color: #2c3e50;
+  text-align: center;
+  border-bottom: 2px solid #3498db;
+  padding-bottom: 8px;
+}
+
+/* 検索入力エリア */
+.search-input-container {
+  width: 100%;
+  position: relative;
+}
+
+.search-input-wrapper {
+  position: relative;
+}
+
+.search-icon {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #9ca3af;
+  width: 1.25rem;
+  height: 1.25rem;
+  z-index: 1;
+}
+
+.search-input {
+  width: 100%;
+  padding: 0.75rem 1rem 0.75rem 2.5rem;
+  border: 2px solid #e1e8ed;
+  border-radius: 8px;
+  outline: none;
+  transition: all 0.2s ease;
+  font-size: 1rem;
+  background: white;
+  box-sizing: border-box;
+}
+
+.search-input:focus {
+  border-color: #3498db;
+  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+}
+
+.search-input::placeholder {
+  color: #95a5a6;
+}
+
+/* ドロップダウンメニュー */
+.dropdown-menu {
+  position: absolute;
+  z-index: 16000;
+  width: 100%;
+  margin-top: 0.25rem;
+  background-color: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  pointer-events: auto;
+  animation: fadeInDown 0.2s ease-out;
+}
+
+.dropdown-content {
+  max-height: 12rem;
+  overflow-y: auto;
+}
+
+.dropdown-item {
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  border-bottom: 1px solid #f3f4f6;
+  transition: all 0.2s ease;
+}
+
+.dropdown-item:hover {
+  background-color: #eff6ff;
+  transform: translateX(2px);
+}
+
+.dropdown-item:last-child {
+  border-bottom: none;
+}
+
+.dropdown-item-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dropdown-item-name {
+  font-weight: 500;
+  color: #1f2937;
+  margin: 0 0 4px 0;
+  font-size: 0.95rem;
+}
+
+.dropdown-item-details {
+  font-size: 0.8rem;
+  color: #6b7280;
+  margin: 0;
+}
+
+/* 検索結果なしメッセージ */
+.no-results {
+  position: absolute;
+  z-index: 16000;
+  width: 100%;
+  margin-top: 0.25rem;
+  background-color: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  animation: fadeInDown 0.2s ease-out;
+}
+
+.no-results-message {
+  padding: 0.75rem 1rem;
+  color: #6b7280;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+/* 検索のヒント */
+.hint-section {
+  margin-top: 1rem;
+  font-size: 0.875rem;
+  color: #6b7280;
+  text-align: center;
+}
+
+/* 埋め込み版専用スタイル */
+.node-search-container.embedded .search-input {
+  font-size: 0.9rem;
+  padding: 0.6rem 0.8rem 0.6rem 2.2rem;
+}
+
+.node-search-container.embedded .search-icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  left: 0.6rem;
+}
+
+.node-search-container.embedded .dropdown-item {
+  padding: 0.6rem 0.8rem;
+}
+
+.node-search-container.embedded .dropdown-item-name {
+  font-size: 0.9rem;
+}
+
+.node-search-container.embedded .dropdown-item-details {
+  font-size: 0.75rem;
+}
+
+/* レスポンシブデザイン */
+@media (max-width: 768px) {
+  .node-search-container.standalone {
+    max-width: calc(100% - 20px);
+    margin: 10px;
+    padding: 1rem;
+  }
+
+  .node-search-title {
+    font-size: 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .search-input {
+    padding: 0.6rem 0.8rem 0.6rem 2.2rem;
+    font-size: 0.9rem;
+  }
+
+  .search-icon {
+    width: 1.1rem;
+    height: 1.1rem;
+    left: 0.6rem;
+  }
+
+  .dropdown-item {
+    padding: 0.6rem 0.8rem;
+  }
+
+  .dropdown-item-name {
+    font-size: 0.9rem;
+  }
+
+  .dropdown-item-details {
+    font-size: 0.75rem;
+  }
+
+  .dropdown-content {
+    max-height: 10rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .node-search-container.standalone {
+    margin: 5px;
+    padding: 0.8rem;
+  }
+
+  .node-search-title {
+    font-size: 1.1rem;
+  }
+
+  .search-input {
+    padding: 0.5rem 0.6rem 0.5rem 2rem;
+    font-size: 0.85rem;
+  }
+
+  .search-icon {
+    width: 1rem;
+    height: 1rem;
+    left: 0.5rem;
+  }
+
+  .dropdown-content {
+    max-height: 8rem;
+  }
+}
+
+/* ダークモード対応 */
+@media (prefers-color-scheme: dark) {
+  .node-search-container.standalone {
+    background: rgba(44, 62, 80, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .node-search-title {
+    color: #ecf0f1;
+    border-bottom-color: #5dade2;
+  }
+
+  .search-input {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #ecf0f1;
+  }
+
+  .search-input:focus {
+    border-color: #5dade2;
+    box-shadow: 0 0 0 3px rgba(93, 173, 226, 0.2);
+  }
+
+  .search-input::placeholder {
+    color: #bdc3c7;
+  }
+
+  .search-icon {
+    color: #bdc3c7;
+  }
+
+  .dropdown-menu,
+  .no-results {
+    background-color: #34495e;
+    border-color: rgba(255, 255, 255, 0.2);
+  }
+
+  .dropdown-item:hover {
+    background-color: #4a6741;
+  }
+
+  .dropdown-item-name {
+    color: #ecf0f1;
+  }
+
+  .dropdown-item-details {
+    color: #bdc3c7;
+  }
+
+  .no-results-message {
+    color: #bdc3c7;
+  }
+
+  .hint-section {
+    color: #bdc3c7;
+  }
+
+  /* 埋め込み版のダークモード */
+  .node-search-container.embedded .search-input {
+    background: rgba(44, 62, 80, 0.9);
+    border-color: rgba(255, 255, 255, 0.3);
+    color: #ecf0f1;
+  }
+}
+
+/* アニメーション */
+@keyframes fadeInDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* フォーカス管理 */
+.search-input:focus {
+  outline: none;
+}
+
+.dropdown-item:focus {
+  outline: 2px solid #3498db;
+  outline-offset: -2px;
+}
+
+/* スクロールバーのスタイリング */
+.dropdown-content::-webkit-scrollbar {
+  width: 6px;
+}
+
+.dropdown-content::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 3px;
+}
+
+.dropdown-content::-webkit-scrollbar-thumb {
+  background: rgba(52, 152, 219, 0.5);
+  border-radius: 3px;
+}
+
+.dropdown-content::-webkit-scrollbar-thumb:hover {
+  background: rgba(52, 152, 219, 0.8);
+}
+
+/* ホバー効果の調整 */
+.dropdown-item {
+  position: relative;
+  overflow: hidden;
+}
+
+.dropdown-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(52, 152, 219, 0.1), transparent);
+  transition: left 0.5s ease;
+}
+
+.dropdown-item:hover::before {
+  left: 100%;
+}
