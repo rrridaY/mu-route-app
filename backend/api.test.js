@@ -60,3 +60,8 @@ test('エラーは状況に合ったステータスで返す', async () => {
     assert.equal((await request('POST', '/nodes', { latitude: 91, longitude: 0 })).status, 422);
     assert.equal((await request('PATCH', '/edges/99', {})).status, 404);
 });
+
+test('全データを上書きする POST /api/data はない', async () => {
+    assert.equal((await request('POST', '/data', {})).status, 404);
+    assert.equal((await request('GET', '/data')).status, 200);
+});

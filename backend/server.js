@@ -2,7 +2,6 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const cors = require('cors');
-const { validateMapData } = require('./validation');
 const operations = require('./mapOperations');
 const app = express();
 const port = process.env.PORT || 3001;
@@ -36,28 +35,6 @@ app.get('/api/data', (req, res) => {
         console.log('Data sent successfully');
     } catch (error) {
         console.error('Error reading data file:', error);
-        res.status(500).json({ error: 'Internal server error' });
-    }
-});
-
-// data POST request
-app.post('/api/data', (req, res) => {
-    console.log('data POST request received');
-    try {
-        const data = req.body;
-        // Validate data
-        const { errors, warnings } = validateMapData(data);
-        if (errors.length > 0) {
-            console.error('Invalid map data:', errors);
-            return res.status(422).json({ error: 'Validation failed', details: errors });
-        }
-
-        // Write data to file
-        fs.writeFileSync(dataPath, JSON.stringify(data, null, 2), 'utf8');
-        console.log('Data saved successfully');
-        res.status(201).json({ message: 'Data saved successfully', warnings });
-    } catch (error) {
-        console.error('Error saving data:', error);
         res.status(500).json({ error: 'Internal server error' });
     }
 });
