@@ -23,7 +23,7 @@ import EditModal from "./EditModal";
 import LinkingMode from "./LinkingMode";
 import "leaflet/dist/leaflet.css";
 
-const MapEditor = () => {
+const MapEditor = ({ onSessionExpired }) => {
     // data
     const [nodes, setNodes] = useState({});
     const [edges, setEdges] = useState({});
@@ -65,6 +65,10 @@ const MapEditor = () => {
             setSaveError(null);
         } catch (error) {
             console.error('Error saving data:', error);
+            if (error.status === 401) {
+                onSessionExpired();
+                return;
+            }
             setSaveError(error.message);
             try {
                 const latest = await fetchData();

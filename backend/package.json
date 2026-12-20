@@ -8,7 +8,8 @@
         "test": "node --test",
         "dev": "nodemon server.js",
         "db:migrate": "node db/migrate.js",
-        "db:seed": "node db/seed.js"
+        "db:seed": "node db/seed.js",
+        "user:create": "node auth/create-user.js"
     },
     "dependencies": {
         "cors": "^2.8.5",
