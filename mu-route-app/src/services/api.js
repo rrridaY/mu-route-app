@@ -1,4 +1,6 @@
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001';
+// 本番は画面と API が同じサイトのため、相対パスで呼ぶ
+const API_BASE_URL = process.env.REACT_APP_API_URL ??
+    (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:3001');
 
 
 /**
