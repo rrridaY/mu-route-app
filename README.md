@@ -1,4 +1,6 @@
 # mu-route-app
+<img width="1068" height="594" alt="image" src="https://github.com/user-attachments/assets/592ddfad-92d8-4eda-aa1d-d3b544ba13d2" />
+
 ## 概要
 - 大学内のdoor-to-doorの経路案内アプリの試作。
 - Vercelでデプロイしています。（[mu-route-app](https://mu-route-app.vercel.app/client)）
